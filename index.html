@@ -82,27 +82,6 @@
           دخول لوحة الإدارة
         </button>
       </form>
-
-      <div class="mt-6 pt-5 border-t border-slate-800">
-        <p class="text-xs font-bold text-slate-400 mb-2">حسابات الدخول الجاهزة للتجربة السريعة:</p>
-        <div class="space-y-2 text-xs">
-          <button type="button" onclick="fillDemo('super@miragha.com', '123456')"
-            class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 hover:bg-amber-500/20 cursor-pointer">
-            <span>👑 سوبر أدمن (super@miragha.com)</span>
-            <span class="opacity-80">123456</span>
-          </button>
-          <button type="button" onclick="fillDemo('admin2@miragha.com', '123456')"
-            class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer">
-            <span>مشرف 2 (admin2@miragha.com)</span>
-            <span class="opacity-70">123456</span>
-          </button>
-          <button type="button" onclick="fillDemo('admin3@miragha.com', '123456')"
-            class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer">
-            <span>مشرف 3 (admin3@miragha.com)</span>
-            <span class="opacity-70">123456</span>
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -199,7 +178,7 @@
 
       <section id="viewAdmins" class="hidden space-y-6">
         <div id="superAdminNotice" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-sm text-amber-200">
-          صلاحية إدارة الأدمنز وإضافة أو تعديل أو حذف الحسابات متاحة للسوبر أدمن فقط. كما أن حساب السوبر أدمن محمي ولا يمكن لأي مشرف آخر تعديله أو حذفه.
+          صلاحية إدارة الأدمنز وإضافة أو تعديل أو حذف الحسابات متاحة للسوبر أدمن فقط. كما أن حساب السوبر أدمن محمي من التعطيل أو الحذف بواسطة أي مشرف آخر.
         </div>
 
         <div id="addAdminCard" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
@@ -292,6 +271,50 @@
           <button type="submit"
             class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">
             حفظ التعديل
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل بيانات المشرف -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">تعديل بيانات المشرف</h3>
+          <p class="text-xs text-slate-400">تحديث الاسم، البريد الإلكتروني، أو كلمة المرور</p>
+        </div>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="editAdminForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">الاسم</label>
+          <input id="editAdminName" type="text" required
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني</label>
+          <input id="editAdminEmail" type="email" required
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
+          <input id="editAdminPass" type="text" required
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdminModal()"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+            إلغاء
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+            حفظ التغييرات
           </button>
         </div>
       </form>
@@ -429,6 +452,7 @@
     let state = loadLocalFallback();
     let currentUser = null;
     let activeEditingKey = null;
+    let activeEditingAdminId = null;
 
     function setSyncBadge(text, ok = true) {
       const loginBadge = document.getElementById('syncStatusLogin');
@@ -465,6 +489,8 @@
             return;
           }
           currentUser = updatedUser;
+          document.getElementById('currentUserName').textContent = currentUser.name;
+          document.getElementById('currentUserEmail').textContent = currentUser.email;
           renderAll();
         }
       },
@@ -494,11 +520,6 @@
         state.auditLogs = state.auditLogs.slice(0, 250);
       }
     }
-
-    window.fillDemo = function(email, pass) {
-      document.getElementById('loginEmail').value = email;
-      document.getElementById('loginPassword').value = pass;
-    };
 
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -825,6 +846,64 @@
       renderAudit();
     });
 
+    window.openAdminModal = function(adminId) {
+      if (!currentUser || currentUser.role !== 'super_admin') return;
+      const target = state.admins.find((a) => a.id === adminId);
+      if (!target) return;
+
+      activeEditingAdminId = adminId;
+      document.getElementById('editAdminName').value = target.name || '';
+      document.getElementById('editAdminEmail').value = target.email || '';
+      document.getElementById('editAdminPass').value = target.password || '';
+
+      const modal = document.getElementById('adminModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeAdminModal = function() {
+      activeEditingAdminId = null;
+      const modal = document.getElementById('adminModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    document.getElementById('editAdminForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!currentUser || currentUser.role !== 'super_admin' || !activeEditingAdminId) return;
+
+      const target = state.admins.find((a) => a.id === activeEditingAdminId);
+      if (!target) return;
+
+      const newName = document.getElementById('editAdminName').value.trim();
+      const newEmail = document.getElementById('editAdminEmail').value.trim().toLowerCase();
+      const newPass = document.getElementById('editAdminPass').value;
+
+      if (state.admins.some((a) => a.id !== target.id && a.email.toLowerCase() === newEmail)) {
+        alert('هذا البريد الإلكتروني مستخدم لحساب آخر.');
+        return;
+      }
+
+      const oldName = target.name;
+      const oldEmail = target.email;
+
+      target.name = newName;
+      target.email = newEmail;
+      target.password = newPass;
+
+      if (currentUser.id === target.id) {
+        currentUser = target;
+        document.getElementById('currentUserName').textContent = currentUser.name;
+        document.getElementById('currentUserEmail').textContent = currentUser.email;
+      }
+
+      addAuditLog('تعديل مشرف', `تم تحديث بيانات "${oldName}" (${oldEmail}) إلى "${newName}" (${newEmail})`);
+      saveState();
+      closeAdminModal();
+      renderAdmins();
+      renderAudit();
+    });
+
     window.toggleAdminStatus = function(adminId) {
       if (!currentUser || currentUser.role !== 'super_admin') return;
       const target = state.admins.find((a) => a.id === adminId);
@@ -886,18 +965,28 @@
 
               <div class="flex items-center gap-2">
                 ${
-                  canManage
+                  isSuper
                     ? `
-                      <button onclick="toggleAdminStatus('${adm.id}')"
-                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
-                        ${adm.active ? 'تعطيل' : 'تفعيل'}
+                      <button onclick="openAdminModal('${adm.id}')"
+                        class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold cursor-pointer">
+                        تعديل
                       </button>
-                      <button onclick="deleteAdmin('${adm.id}')"
-                        class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold cursor-pointer">
-                        حذف
-                      </button>
+                      ${
+                        canManage
+                          ? `
+                            <button onclick="toggleAdminStatus('${adm.id}')"
+                              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+                              ${adm.active ? 'تعطيل' : 'تفعيل'}
+                            </button>
+                            <button onclick="deleteAdmin('${adm.id}')"
+                              class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold cursor-pointer">
+                              حذف
+                            </button>
+                          `
+                          : ''
+                      }
                     `
-                    : `<span class="text-xs text-slate-500">${isTargetSuper ? 'لا يمكن تعديل أو حذف السوبر أدمن' : 'للسوبر أدمن فقط'}</span>`
+                    : `<span class="text-xs text-slate-500">للسوبر أدمن فقط</span>`
                 }
               </div>
             </div>
