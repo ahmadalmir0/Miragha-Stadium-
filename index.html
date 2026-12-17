@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ملعب مير أغا - لوحة الإدارة</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body {
+font-family: 'Cairo', sans-serif;
+background-color: #0b1120;
+color: #f8fafc;
+}
+.slot-available {
+background: rgba(16, 185, 129, 0.14);
+border: 1px solid rgba(16, 185, 129, 0.45);
+color: #6ee7b7;
+}
+.slot-available:hover {
+background: rgba(16, 185, 129, 0.25);
+}
+.slot-fixed {
+background: rgba(239, 68, 68, 0.16);
+border: 1px solid rgba(239, 68, 68, 0.5);
+color: #fca5a5;
+}
+.slot-fixed:hover {
+background: rgba(239, 68, 68, 0.27);
+}
+.slot-pilot {
+background: rgba(245, 158, 11, 0.18);
+border: 1px solid rgba(245, 158, 11, 0.55);
+color: #fcd34d;
+}
+.slot-pilot:hover {
+background: rgba(245, 158, 11, 0.29);
+}
+::-webkit-scrollbar {
+width: 8px;
+height: 8px;
+}
+::-webkit-scrollbar-track {
+background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+background: #334155;
+border-radius: 9999px;
+}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- شاشة تسجيل الدخول للإدارة فقط -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+<div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+<div class="text-center mb-6">
+<div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-2xl font-extrabold mb-3">
+⚽
+</div>
+<h1 class="text-2xl font-extrabold text-white">ملعب مير أغا</h1>
+<p class="text-sm text-slate-400 mt-1">نظام الإدارة الداخلي للمشرفين فقط</p>
+<div id="syncStatusLogin" class="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+جاري الاتصال بقاعدة البيانات...
+</div>
+</div>
+
+<form id="loginForm" class="space-y-4">
+<div>
+<label class="block text-sm font-semibold text-slate-300 mb-1">البريد الإلكتروني</label>
+<input id="loginEmail" type="email" required placeholder="admin@miragha.com"
+class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400" />
+</div>
+<div>
+<label class="block text-sm font-semibold text-slate-300 mb-1">كلمة المرور</label>
+<input id="loginPassword" type="password" required placeholder="••••••••"
+class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-2.5 text-white focus:outline-none focus:border-emerald-400" />
+</div>
+<p id="loginError" class="text-xs text-rose-400 hidden"></p>
+<button type="submit"
+class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition cursor-pointer">
+دخول لوحة الإدارة
+</button>
+</form>
+
+<div class="mt-6 pt-5 border-t border-slate-800">
+<p class="text-xs font-bold text-slate-400 mb-2">حسابات الدخول الجاهزة للتجربة السريعة:</p>
+<div class="space-y-2 text-xs">
+<button type="button" onclick="fillDemo('super@miragha.com', '123456')"
+class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 hover:bg-amber-500/20 cursor-pointer">
+<span>👑 سوبر أدمن (super@miragha.com)</span>
+<span class="opacity-80">123456</span>
+</button>
+<button type="button" onclick="fillDemo('admin2@miragha.com', '123456')"
+class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer">
+<span>مشرف 2 (admin2@miragha.com)</span>
+<span class="opacity-70">123456</span>
+</button>
+<button type="button" onclick="fillDemo('admin3@miragha.com', '123456')"
+class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer">
+<span>مشرف 3 (admin3@miragha.com)</span>
+<span class="opacity-70">123456</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- التطبيق الرئيسي بعد تسجيل الدخول -->
+<div id="appShell" class="hidden flex-1 flex flex-col">
+<header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800">
+<div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-xl">
+⚽
+</div>
+<div>
+<div class="flex items-center gap-2 flex-wrap">
+<h1 class="text-lg sm:text-xl font-extrabold text-white">ملعب مير أغا</h1>
+<span id="roleBadge" class="text-[11px] px-2.5 py-0.5 rounded-full font-bold"></span>
+<span id="syncStatusHeader" class="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+متصل لحظياً
+</span>
+</div>
+<p class="text-xs text-slate-400">فترة التمرين: ساعة وربع (75 دقيقة) • من 08:00 صباحاً إلى 01:30 ليلاً</p>
+</div>
+</div>
+
+<div class="flex items-center gap-2 sm:gap-3">
+<div class="text-left hidden sm:block">
+<div id="currentUserName" class="text-sm font-bold text-white"></div>
+<div id="currentUserEmail" class="text-xs text-slate-400"></div>
+</div>
+<button onclick="resetPilotWeek()"
+class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold transition cursor-pointer">
+🔄 تصفير الطيار لأسبوع جديد
+</button>
+<button onclick="logout()"
+class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-bold transition cursor-pointer">
+خروج
+</button>
+</div>
+</div>
+
+<div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-slate-800/70 pt-2 pb-2 overflow-x-auto">
+<button id="tabSchedule" onclick="switchTab('schedule')"
+class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950 cursor-pointer whitespace-nowrap">
+📅 جدول الحجوزات الأسبوعي
+</button>
+<button id="tabAudit" onclick="switchTab('audit')"
+class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
+📝 سجل التعديلات
+</button>
+<button id="tabAdmins" onclick="switchTab('admins')"
+class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
+👑 إدارة المشرفين
+</button>
+</div>
+</header>
+
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+<section id="viewSchedule" class="space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+<div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold">
+<span class="inline-flex items-center gap-2 text-emerald-300">
+<span class="w-3.5 h-3.5 rounded bg-emerald-400 inline-block"></span> متاح (فارغ)
+</span>
+<span class="inline-flex items-center gap-2 text-amber-300">
+<span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> تمرين طيار (مرة واحدة)
+</span>
+<span class="inline-flex items-center gap-2 text-rose-300">
+<span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span> تمرين ثابت (مثبت)
+</span>
+</div>
+<div id="statsSummary" class="text-xs text-slate-400 font-semibold"></div>
+</div>
+
+<div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse text-right min-w-[920px]">
+<thead>
+<tr id="scheduleHead" class="bg-slate-950 border-b border-slate-800 text-slate-200 text-sm"></tr>
+</thead>
+<tbody id="scheduleBody" class="divide-y divide-slate-800/70 text-xs"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="viewAudit" class="hidden space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="text-lg font-extrabold text-white">سجل التعديلات والإجراءات</h2>
+<p class="text-xs text-slate-400">يوضح من قام بالتعديل، نوع الإجراء، تفاصيل الموعد، والوقت الدقيق</p>
+</div>
+</div>
+<div id="auditList" class="space-y-2.5"></div>
+</section>
+
+<section id="viewAdmins" class="hidden space-y-6">
+<div id="superAdminNotice" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-sm text-amber-200">
+صلاحية إدارة الأدمنز وإضافة أو تعديل أو حذف الحسابات متاحة للسوبر أدمن فقط. كما أن حساب السوبر أدمن محمي ولا يمكن لأي مشرف آخر تعديله أو حذفه.
+</div>
+
+<div id="addAdminCard" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+<h2 class="text-base font-extrabold text-white mb-4">إضافة مشرف جديد</h2>
+<form id="addAdminForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+<input id="newAdminName" type="text" required placeholder="اسم المشرف"
+class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+<input id="newAdminEmail" type="email" required placeholder="البريد الإلكتروني"
+class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+<input id="newAdminPass" type="text" required placeholder="كلمة المرور"
+class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+<button type="submit"
+class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm py-2 px-4 transition cursor-pointer">
++ إضافة مشرف
+</button>
+</form>
+</div>
+
+<div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="px-5 py-3.5 border-b border-slate-800 font-extrabold text-white text-sm">
+قائمة المشرفين في النظام
+</div>
+<div id="adminsList" class="divide-y divide-slate-800"></div>
+</div>
+</section>
+</main>
+</div>
+
+<!-- نافذة تعديل الحجز -->
+<div id="slotModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+<div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+<div class="flex items-center justify-between border-b border-slate-800 pb-3">
+<div>
+<h3 id="modalTitle" class="text-lg font-extrabold text-white">تعديل موعد</h3>
+<p id="modalSubtitle" class="text-xs text-slate-400"></p>
+</div>
+<button onclick="closeSlotModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">✕</button>
+</div>
+
+<form id="slotForm" class="space-y-4">
+<div>
+<label class="block text-xs font-bold text-slate-300 mb-1.5">حالة الفترة</label>
+<div class="grid grid-cols-3 gap-2">
+<label class="cursor-pointer">
+<input type="radio" name="slotStatus" value="available" class="sr-only peer" />
+<div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-emerald-300 peer-checked:bg-emerald-500/25 peer-checked:border-emerald-400">
+🟢 متاح
+</div>
+</label>
+<label class="cursor-pointer">
+<input type="radio" name="slotStatus" value="pilot" class="sr-only peer" />
+<div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-amber-300 peer-checked:bg-amber-500/25 peer-checked:border-amber-400">
+🟡 طيار
+</div>
+</label>
+<label class="cursor-pointer">
+<input type="radio" name="slotStatus" value="fixed" class="sr-only peer" />
+<div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-rose-300 peer-checked:bg-rose-500/25 peer-checked:border-rose-400">
+🔴 ثابت
+</div>
+</label>
+</div>
+</div>
+
+<div>
+<label class="block text-xs font-bold text-slate-300 mb-1">اسم الحاجز / الفريق</label>
+<input id="modalCustomerName" type="text" placeholder="مثال: فريق النجوم"
+class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+</div>
+
+<div>
+<label class="block text-xs font-bold text-slate-300 mb-1">رقم الهاتف</label>
+<input id="modalCustomerPhone" type="text" placeholder="مثال: 09xxxxxxxx"
+class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+</div>
+
+<div>
+<label class="block text-xs font-bold text-slate-300 mb-1">ملاحظات إدارية</label>
+<input id="modalNotes" type="text" placeholder="ملاحظة اختيارية..."
+class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+</div>
+
+<div id="modalLastAudit" class="text-[11px] text-slate-400 bg-slate-950/80 border border-slate-800 rounded-xl p-2.5"></div>
+
+<div class="flex items-center justify-end gap-2 pt-2">
+<button type="button" onclick="closeSlotModal()"
+class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+إلغاء
+</button>
+<button type="submit"
+class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+حفظ التعديل
+</button>
+</div>
+</form>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyDUQ5CXX5sDfsZgufHW84ymrvkVP22ntBc",
+authDomain: "miragha-stadium.firebaseapp.com",
+databaseURL: "https://miragha-stadium-default-rtdb.europe-west1.firebasedatabase.app",
+projectId: "miragha-stadium",
+storageBucket: "miragha-stadium.firebasestorage.app",
+messagingSenderId: "223399872114",
+appId: "1:223399872114:web:a8074297883cfe9ae6e4eb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const dbRef = ref(db, "mir_agha_stadium_state");
+
+const STORAGE_KEY = 'mir_agha_stadium_admin_v1';
+const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+
+function generateTimeSlots() {
+const slots = [];
+let currentMinutes = 8 * 60;
+const endMinutes = 25 * 60 + 30;
+let index = 1;
+
+while (currentMinutes + 75 <= endMinutes) {
+const start = formatMinutes(currentMinutes);
+const end = formatMinutes(currentMinutes + 75);
+slots.push({
+id: 'p' + index,
+label: ${start} - ${end},
+start,
+end
+});
+currentMinutes += 75;
+index++;
+}
+return slots;
+}
+
+function formatMinutes(totalMins) {
+const normalized = totalMins % (24 * 60);
+const hrs = String(Math.floor(normalized / 60)).padStart(2, '0');
+const mins = String(normalized % 60).padStart(2, '0');
+return ${hrs}:${mins};
+}
+
+const TIME_SLOTS = generateTimeSlots();
+
+function createInitialState() {
+const bookings = {};
+DAYS.forEach((day, dIdx) => {
+TIME_SLOTS.forEach((slot) => {
+const key = ${dIdx}_${slot.id};
+bookings[key] = {
+status: 'available',
+customerName: '',
+customerPhone: '',
+notes: '',
+lastModifiedBy: null,
+lastModifiedAt: null
+};
+});
+});
+
+return {
+admins: [
+{
+id: 'super-1',
+name: 'السوبر أدمن',
+email: 'super@miragha.com',
+password: '123456',
+role: 'super_admin',
+active: true
+},
+{
+id: 'admin-2',
+name: 'المشرف الثاني',
+email: 'admin2@miragha.com',
+password: '123456',
+role: 'admin',
+active: true
+},
+{
+id: 'admin-3',
+name: 'المشرف الثالث',
+email: 'admin3@miragha.com',
+password: '123456',
+role: 'admin',
+active: true
+}
+ ],
+bookings,
+auditLogs: [
+{
+id: 'log-init',
+adminName: 'النظام',
+adminEmail: 'system@miragha.com',
+action: 'تهيئة النظام',
+details: 'تم إنشاء جدول ملعب مير أغا (7 أيام × 14 فترة بسعة ساعة وربع)',
+timestamp: new Date().toLocaleString('ar-EG')
+}
+ ]
+};
+}
+
+function normalizeState(raw) {
+const base = createInitialState();
+if (!raw || typeof raw !== 'object') return base;
+return {
+admins: Array.isArray(raw.admins) && raw.admins.length ? raw.admins : base.admins,
+bookings: { ...base.bookings, ...(raw.bookings || {}) },
+auditLogs: Array.isArray(raw.auditLogs) && raw.auditLogs.length ? raw.auditLogs : base.auditLogs
+};
+}
+
+function loadLocalFallback() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) return createInitialState();
+return normalizeState(JSON.parse(raw));
+} catch (e) {
+return createInitialState();
+}
+}
+
+let state = loadLocalFallback();
+let currentUser = null;
+let activeEditingKey = null;
+
+function setSyncBadge(text, ok = true) {
+const loginBadge = document.getElementById('syncStatusLogin');
+const headerBadge = document.getElementById('syncStatusHeader');
+if (loginBadge) {
+loginBadge.textContent = text;
+loginBadge.className = ok
+? 'mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+: 'mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+}
+if (headerBadge) {
+headerBadge.textContent = text;
+headerBadge.className = ok
+? 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+: 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+}
+}
+
+onValue(
+dbRef,
+(snapshot) => {
+if (snapshot.exists()) {
+state = normalizeState(snapshot.val());
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+} else {
+state = createInitialState();
+set(dbRef, state).catch(() => {});
+}
+setSyncBadge('متصل لحظياً بالسحابة', true);
+if (currentUser) {
+const updatedUser = state.admins.find((a) => a.id === currentUser.id);
+if (!updatedUser || !updatedUser.active) {
+logout();
+return;
+}
+currentUser = updatedUser;
+renderAll();
+}
+},
+() => {
+setSyncBadge('وضع محلي مؤقت (تحقق من قاعدة البيانات)', false);
+}
+);
+
+function saveState() {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+set(dbRef, state)
+.then(() => setSyncBadge('تمت المزامنة لحظياً', true))
+.catch(() => setSyncBadge('محفوظ محلياً - فشل الاتصال السحابي', false));
+}
+
+function addAuditLog(action, details) {
+if (!currentUser) return;
+state.auditLogs.unshift({
+id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+adminName: currentUser.name,
+adminEmail: currentUser.email,
+action,
+details,
+timestamp: new Date().toLocaleString('ar-EG')
+});
+if (state.auditLogs.length > 250) {
+state.auditLogs = state.auditLogs.slice(0, 250);
+}
+}
+
+window.fillDemo = function(email, pass) {
+document.getElementById('loginEmail').value = email;
+document.getElementById('loginPassword').value = pass;
+};
+
+document.getElementById('loginForm').addEventListener('submit', (e) => {
+e.preventDefault();
+const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+const password = document.getElementById('loginPassword').value;
+const errorEl = document.getElementById('loginError');
+
+const found = state.admins.find(
+(a) => a.email.toLowerCase() === email && a.password === password
+);
+
+if (!found) {
+errorEl.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+errorEl.classList.remove('hidden');
+return;
+}
+
+if (!found.active) {
+errorEl.textContent = 'هذا الحساب معطّل حالياً. يرجى مراجعة السوبر أدمن.';
+errorEl.classList.remove('hidden');
+return;
+}
+
+errorEl.classList.add('hidden');
+currentUser = found;
+enterApp();
+});
+
+window.logout = function() {
+currentUser = null;
+document.getElementById('appShell').classList.add('hidden');
+document.getElementById('loginScreen').classList.remove('hidden');
+document.getElementById('loginPassword').value = '';
+};
+
+function enterApp() {
+document.getElementById('loginScreen').classList.add('hidden');
+document.getElementById('appShell').classList.remove('hidden');
+
+const isSuper = currentUser.role === 'super_admin';
+const badge = document.getElementById('roleBadge');
+if (isSuper) {
+badge.textContent = '👑 سوبر أدمن';
+badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
+} else {
+badge.textContent = 'مشرف';
+badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
+}
+
+document.getElementById('currentUserName').textContent = currentUser.name;
+document.getElementById('currentUserEmail').textContent = currentUser.email;
+
+renderAll();
+}
+
+window.switchTab = function(tabName) {
+const views = {
+schedule: 'viewSchedule',
+audit: 'viewAudit',
+admins: 'viewAdmins'
+};
+const buttons = {
+schedule: 'tabSchedule',
+audit: 'tabAudit',
+admins: 'tabAdmins'
+};
+
+Object.keys(views).forEach((k) => {
+document.getElementById(views[k]).classList.toggle('hidden', k !== tabName);
+const btn = document.getElementById(buttons[k]);
+if (k === tabName) {
+btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950 cursor-pointer whitespace-nowrap';
+} else {
+btn.className = 'tab-btn px-4 py-2 rounded-
