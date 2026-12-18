@@ -112,7 +112,7 @@
           </div>
           <button onclick="resetPilotWeek()"
             class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold transition cursor-pointer">
-            🔄 تصفير الطيار لأسبوع جديد
+            🔄 تصفير الطيار المنتهي
           </button>
           <button onclick="logout()"
             class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-bold transition cursor-pointer">
@@ -124,7 +124,7 @@
       <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-slate-800/70 pt-2 pb-2 overflow-x-auto">
         <button id="tabSchedule" onclick="switchTab('schedule')"
           class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950 cursor-pointer whitespace-nowrap">
-          📅 جدول الحجوزات الأسبوعي
+          📅 جدول الحجوزات اليومي
         </button>
         <button id="tabAudit" onclick="switchTab('audit')"
           class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
@@ -142,28 +142,23 @@
         <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
           <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold">
             <span class="inline-flex items-center gap-2 text-emerald-300">
-              <span class="w-3.5 h-3.5 rounded bg-emerald-400 inline-block"></span> متاح (فارغ)
+              <span class="w-3.5 h-3.5 rounded bg-emerald-400 inline-block"></span> متاح
             </span>
             <span class="inline-flex items-center gap-2 text-amber-300">
-              <span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> تمرين طيار (مرة واحدة)
+              <span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> طيار
             </span>
             <span class="inline-flex items-center gap-2 text-rose-300">
-              <span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span> تمرين ثابت (مثبت)
+              <span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span> ثابت
             </span>
           </div>
           <div id="statsSummary" class="text-xs text-slate-400 font-semibold"></div>
         </div>
 
-        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-right min-w-[920px]">
-              <thead>
-                <tr id="scheduleHead" class="bg-slate-950 border-b border-slate-800 text-slate-200 text-sm"></tr>
-              </thead>
-              <tbody id="scheduleBody" class="divide-y divide-slate-800/70 text-xs"></tbody>
-            </table>
-          </div>
-        </div>
+        <!-- أزرار أيام الأسبوع (كل يوم لحاله مع أوقاته) -->
+        <div id="dayTabs" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+        <!-- بطاقات الفترات لليوم المختار -->
+        <div id="daySlotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </section>
 
       <section id="viewAudit" class="hidden space-y-4">
@@ -209,7 +204,7 @@
 
   <!-- نافذة تعديل الحجز -->
   <div id="slotModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <h3 id="modalTitle" class="text-lg font-extrabold text-white">تعديل موعد</h3>
@@ -223,24 +218,33 @@
           <label class="block text-xs font-bold text-slate-300 mb-1.5">حالة الفترة</label>
           <div class="grid grid-cols-3 gap-2">
             <label class="cursor-pointer">
-              <input type="radio" name="slotStatus" value="available" class="sr-only peer" />
+              <input type="radio" name="slotStatus" value="available" class="sr-only peer" onchange="togglePilotCalendar()" />
               <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-emerald-300 peer-checked:bg-emerald-500/25 peer-checked:border-emerald-400">
                 🟢 متاح
               </div>
             </label>
             <label class="cursor-pointer">
-              <input type="radio" name="slotStatus" value="pilot" class="sr-only peer" />
+              <input type="radio" name="slotStatus" value="pilot" class="sr-only peer" onchange="togglePilotCalendar()" />
               <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-amber-300 peer-checked:bg-amber-500/25 peer-checked:border-amber-400">
                 🟡 طيار
               </div>
             </label>
             <label class="cursor-pointer">
-              <input type="radio" name="slotStatus" value="fixed" class="sr-only peer" />
+              <input type="radio" name="slotStatus" value="fixed" class="sr-only peer" onchange="togglePilotCalendar()" />
               <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-rose-300 peer-checked:bg-rose-500/25 peer-checked:border-rose-400">
                 🔴 ثابت
               </div>
             </label>
           </div>
+        </div>
+
+        <!-- روزنامة مفلترة لأيام الطيار فقط -->
+        <div id="pilotCalendarBox" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label id="pilotCalendarLabel" class="text-xs font-extrabold text-amber-200">أيام الطيار المتاحة</label>
+            <span class="text-[10px] text-amber-300/80">يمكن اختيار أكثر من تاريخ</span>
+          </div>
+          <div id="pilotDatesList" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto"></div>
         </div>
 
         <div>
@@ -341,6 +345,8 @@
 
     const STORAGE_KEY = 'mir_agha_stadium_admin_v1';
     const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+    // JS getDay(): 0=الأحد, 1=الاثنين, ..., 6=السبت
+    const DAY_TO_JS_WEEKDAY = [6, 0, 1, 2, 3, 4, 5];
 
     function formatMinutes12h(totalMins) {
       const normalized = totalMins % (24 * 60);
@@ -375,6 +381,40 @@
 
     const TIME_SLOTS = generateTimeSlots();
 
+    function getUpcomingWeekdayDates(dayIndex, count = 8, existingDates = []) {
+      const targetJsWeekday = DAY_TO_JS_WEEKDAY[dayIndex];
+      const dates = [];
+      const cursor = new Date();
+      cursor.setHours(0, 0, 0, 0);
+
+      while (dates.length < count) {
+        if (cursor.getDay() === targetJsWeekday) {
+          const iso = cursor.toISOString().slice(0, 10);
+          const label = cursor.toLocaleDateString('ar-EG', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short'
+          });
+          dates.push({ iso, label });
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      // دمج أي تواريخ قديمة محفوظة حتى لا تختفي عند التعديل
+      existingDates.forEach((iso) => {
+        if (!dates.some((d) => d.iso === iso)) {
+          const [y, m, d] = iso.split('-').map(Number);
+          const dt = new Date(y, (m || 1) - 1, d || 1);
+          dates.unshift({
+            iso,
+            label: dt.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' })
+          });
+        }
+      });
+
+      return dates;
+    }
+
     function createInitialState() {
       const bookings = {};
       DAYS.forEach((day, dIdx) => {
@@ -385,6 +425,7 @@
             customerName: '',
             customerPhone: '',
             notes: '',
+            pilotDates: [],
             lastModifiedBy: null,
             lastModifiedAt: null
           };
@@ -393,30 +434,9 @@
 
       return {
         admins: [
-          {
-            id: 'super-1',
-            name: 'السوبر أدمن',
-            email: 'super@miragha.com',
-            password: '123456',
-            role: 'super_admin',
-            active: true
-          },
-          {
-            id: 'admin-2',
-            name: 'المشرف الثاني',
-            email: 'admin2@miragha.com',
-            password: '123456',
-            role: 'admin',
-            active: true
-          },
-          {
-            id: 'admin-3',
-            name: 'المشرف الثالث',
-            email: 'admin3@miragha.com',
-            password: '123456',
-            role: 'admin',
-            active: true
-          }
+          { id: 'super-1', name: 'السوبر أدمن', email: 'super@miragha.com', password: '123456', role: 'super_admin', active: true },
+          { id: 'admin-2', name: 'المشرف الثاني', email: 'admin2@miragha.com', password: '123456', role: 'admin', active: true },
+          { id: 'admin-3', name: 'المشرف الثالث', email: 'admin3@miragha.com', password: '123456', role: 'admin', active: true }
         ],
         bookings,
         auditLogs: [
@@ -425,7 +445,7 @@
             adminName: 'النظام',
             adminEmail: 'system@miragha.com',
             action: 'تهيئة النظام',
-            details: 'تم إنشاء جدول ملعب مير أغا (7 أيام × 14 فترة بسعة ساعة وربع)',
+            details: 'تم إنشاء جدول ملعب مير أغا (7 أيام × 14 فترة بنظام 12 ساعة)',
             timestamp: new Date().toLocaleString('ar-EG')
           }
         ]
@@ -435,9 +455,22 @@
     function normalizeState(raw) {
       const base = createInitialState();
       if (!raw || typeof raw !== 'object') return base;
+      const mergedBookings = { ...base.bookings };
+      Object.keys(raw.bookings || {}).forEach((k) => {
+        mergedBookings[k] = {
+          status: 'available',
+          customerName: '',
+          customerPhone: '',
+          notes: '',
+          pilotDates: [],
+          lastModifiedBy: null,
+          lastModifiedAt: null,
+          ...(raw.bookings[k] || {})
+        };
+      });
       return {
         admins: Array.isArray(raw.admins) && raw.admins.length ? raw.admins : base.admins,
-        bookings: { ...base.bookings, ...(raw.bookings || {}) },
+        bookings: mergedBookings,
         auditLogs: Array.isArray(raw.auditLogs) && raw.auditLogs.length ? raw.auditLogs : base.auditLogs
       };
     }
@@ -454,8 +487,10 @@
 
     let state = loadLocalFallback();
     let currentUser = null;
+    let activeDayIndex = 0;
     let activeEditingKey = null;
     let activeEditingAdminId = null;
+    let selectedPilotDates = [];
 
     function setSyncBadge(text, ok = true) {
       const loginBadge = document.getElementById('syncStatusLogin');
@@ -564,13 +599,10 @@
 
       const isSuper = currentUser.role === 'super_admin';
       const badge = document.getElementById('roleBadge');
-      if (isSuper) {
-        badge.textContent = '👑 سوبر أدمن';
-        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
-      } else {
-        badge.textContent = 'مشرف';
-        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
-      }
+      badge.textContent = isSuper ? '👑 سوبر أدمن' : 'مشرف';
+      badge.className = isSuper
+        ? 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40'
+        : 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
 
       document.getElementById('currentUserName').textContent = currentUser.name;
       document.getElementById('currentUserEmail').textContent = currentUser.email;
@@ -579,29 +611,24 @@
     }
 
     window.switchTab = function(tabName) {
-      const views = {
-        schedule: 'viewSchedule',
-        audit: 'viewAudit',
-        admins: 'viewAdmins'
-      };
-      const buttons = {
-        schedule: 'tabSchedule',
-        audit: 'tabAudit',
-        admins: 'tabAdmins'
-      };
+      const views = { schedule: 'viewSchedule', audit: 'viewAudit', admins: 'viewAdmins' };
+      const buttons = { schedule: 'tabSchedule', audit: 'tabAudit', admins: 'tabAdmins' };
 
       Object.keys(views).forEach((k) => {
         document.getElementById(views[k]).classList.toggle('hidden', k !== tabName);
         const btn = document.getElementById(buttons[k]);
-        if (k === tabName) {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950 cursor-pointer whitespace-nowrap';
-        } else {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap';
-        }
+        btn.className = k === tabName
+          ? 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950 cursor-pointer whitespace-nowrap'
+          : 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap';
       });
 
       if (tabName === 'audit') renderAudit();
       if (tabName === 'admins') renderAdmins();
+    };
+
+    window.selectDay = function(dIdx) {
+      activeDayIndex = dIdx;
+      renderSchedule();
     };
 
     function renderAll() {
@@ -611,76 +638,128 @@
     }
 
     function renderSchedule() {
-      const headRow = document.getElementById('scheduleHead');
-      headRow.innerHTML = `
-        <th class="p-3 text-right font-extrabold border-l border-slate-800 w-44">الفترة الزمنية</th>
-        ${DAYS.map((d) => `<th class="p-3 text-center font-extrabold border-l border-slate-800/70">${d}</th>`).join('')}
-      `;
-
       let availCount = 0;
       let pilotCount = 0;
       let fixedCount = 0;
 
-      const tbody = document.getElementById('scheduleBody');
-      tbody.innerHTML = TIME_SLOTS.map((slot) => {
-        const cellsHtml = DAYS.map((day, dIdx) => {
-          const key = `${dIdx}_${slot.id}`;
-          const item = state.bookings[key] || { status: 'available' };
-
-          if (item.status === 'available') availCount++;
-          else if (item.status === 'pilot') pilotCount++;
-          else if (item.status === 'fixed') fixedCount++;
-
-          const statusClass =
-            item.status === 'fixed'
-              ? 'slot-fixed'
-              : item.status === 'pilot'
-              ? 'slot-pilot'
-              : 'slot-available';
-
-          const statusLabel =
-            item.status === 'fixed'
-              ? 'ثابت'
-              : item.status === 'pilot'
-              ? 'طيار'
-              : 'متاح';
-
-          return `
-            <td class="p-1.5 border-l border-slate-800/60 align-top">
-              <button type="button" onclick="openSlotModal('${key}', '${day}', '${slot.label}')"
-                class="w-full text-right rounded-xl p-2 transition cursor-pointer ${statusClass} min-h-[72px] flex flex-col justify-between">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-extrabold text-[11px]">${statusLabel}</span>
-                  ${item.lastModifiedBy ? `<span class="text-[10px] opacity-75 truncate max-w-[70px]">✎ ${item.lastModifiedBy}</span>` : ''}
-                </div>
-                <div class="font-bold text-xs text-white truncate mt-1">
-                  ${item.customerName ? item.customerName : '<span class="opacity-50 font-normal">بدون اسم</span>'}
-                </div>
-                <div class="text-[10px] opacity-80 truncate">
-                  ${item.customerPhone ? item.customerPhone : ''}
-                </div>
-              </button>
-            </td>
-          `;
-        }).join('');
-
-        return `
-          <tr class="hover:bg-slate-900/40">
-            <td class="p-2.5 font-bold text-slate-200 border-l border-slate-800 bg-slate-950/50 whitespace-nowrap">
-              ${slot.label}
-            </td>
-            ${cellsHtml}
-          </tr>
-        `;
-      }).join('');
+      Object.values(state.bookings).forEach((item) => {
+        if (item.status === 'fixed') fixedCount++;
+        else if (item.status === 'pilot') pilotCount++;
+        else availCount++;
+      });
 
       document.getElementById('statsSummary').textContent =
         `متاح: ${availCount} • طيار: ${pilotCount} • ثابت: ${fixedCount}`;
+
+      // أزرار الأيام
+      const tabsEl = document.getElementById('dayTabs');
+      tabsEl.innerHTML = DAYS.map((day, dIdx) => {
+        const active = dIdx === activeDayIndex;
+        return `
+          <button type="button" onclick="selectDay(${dIdx})"
+            class="px-4 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap cursor-pointer transition border ${
+              active
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+            }">
+            ${day}
+          </button>
+        `;
+      }).join('');
+
+      // بطاقات اليوم المختار فقط (كل بطاقة فيها وقتها واضح)
+      const dayName = DAYS[activeDayIndex];
+      const gridEl = document.getElementById('daySlotsGrid');
+      gridEl.innerHTML = TIME_SLOTS.map((slot, idx) => {
+        const key = `${activeDayIndex}_${slot.id}`;
+        const item = state.bookings[key] || { status: 'available', pilotDates: [] };
+
+        const statusClass =
+          item.status === 'fixed'
+            ? 'slot-fixed'
+            : item.status === 'pilot'
+            ? 'slot-pilot'
+            : 'slot-available';
+
+        const statusLabel =
+          item.status === 'fixed'
+            ? '🔴 ثابت'
+            : item.status === 'pilot'
+            ? '🟡 طيار'
+            : '🟢 متاح';
+
+        const datesBadge =
+          item.status === 'pilot' && Array.isArray(item.pilotDates) && item.pilotDates.length
+            ? `<div class="text-[11px] font-bold text-amber-200 mt-1.5">📅 ${item.pilotDates.join(' ، ')}</div>`
+            : '';
+
+        return `
+          <button type="button" onclick="openSlotModal('${key}', '${dayName}', '${slot.label}')"
+            class="w-full text-right rounded-2xl p-4 transition cursor-pointer ${statusClass} flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-white">⏰ ${slot.label}</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-black/25">${statusLabel}</span>
+            </div>
+            <div class="text-xs font-bold text-white truncate">
+              ${item.customerName ? item.customerName : '<span class="opacity-60 font-normal">فترة رقم ' + (idx + 1) + ' — بدون حجز</span>'}
+            </div>
+            ${datesBadge}
+            <div class="flex items-center justify-between text-[11px] opacity-80">
+              <span>${item.customerPhone || ''}</span>
+              <span>${item.lastModifiedBy ? '✎ ' + item.lastModifiedBy : ''}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
     }
+
+    function renderPilotCalendar(dayIndex, existingDates = []) {
+      const listEl = document.getElementById('pilotDatesList');
+      const labelEl = document.getElementById('pilotCalendarLabel');
+      labelEl.textContent = `أيام ${DAYS[dayIndex]} المتاحة للطيار`;
+
+      const upcoming = getUpcomingWeekdayDates(dayIndex, 8, existingDates);
+      listEl.innerHTML = upcoming.map((d) => {
+        const checked = selectedPilotDates.includes(d.iso);
+        return `
+          <button type="button" onclick="togglePilotDate('${d.iso}')"
+            class="px-2.5 py-2 rounded-lg text-xs font-bold text-right border cursor-pointer transition ${
+              checked
+                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-amber-400/50'
+            }">
+            ${checked ? '✓ ' : ''}${d.label} (${d.iso.slice(5)})
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.togglePilotDate = function(iso) {
+      if (selectedPilotDates.includes(iso)) {
+        selectedPilotDates = selectedPilotDates.filter((d) => d !== iso);
+      } else {
+        selectedPilotDates.push(iso);
+        selectedPilotDates.sort();
+      }
+      const dIdx = Number(activeEditingKey.split('_')[0]);
+      renderPilotCalendar(dIdx, selectedPilotDates);
+    };
+
+    window.togglePilotCalendar = function() {
+      const status = document.querySelector('input[name="slotStatus"]:checked')?.value;
+      const box = document.getElementById('pilotCalendarBox');
+      const show = status === 'pilot';
+      box.classList.toggle('hidden', !show);
+      if (show && activeEditingKey) {
+        const dIdx = Number(activeEditingKey.split('_')[0]);
+        renderPilotCalendar(dIdx, selectedPilotDates);
+      }
+    };
 
     window.openSlotModal = function(key, dayName, slotLabel) {
       activeEditingKey = key;
-      const item = state.bookings[key] || { status: 'available' };
+      const item = state.bookings[key] || { status: 'available', pilotDates: [] };
+      selectedPilotDates = Array.isArray(item.pilotDates) ? [...item.pilotDates] : [];
 
       document.getElementById('modalTitle').textContent = `${dayName} — ${slotLabel}`;
       document.getElementById('modalSubtitle').textContent = 'تعديل حالة الفترة أو بيانات الحجز';
@@ -695,11 +774,11 @@
       document.getElementById('modalNotes').value = item.notes || '';
 
       const auditBox = document.getElementById('modalLastAudit');
-      if (item.lastModifiedBy && item.lastModifiedAt) {
-        auditBox.textContent = `آخر تعديل بواسطة: ${item.lastModifiedBy} بتاريخ ${item.lastModifiedAt}`;
-      } else {
-        auditBox.textContent = 'لم يتم تسجيل تعديل سابق على هذه الفترة بعد.';
-      }
+      auditBox.textContent = item.lastModifiedBy && item.lastModifiedAt
+        ? `آخر تعديل بواسطة: ${item.lastModifiedBy} بتاريخ ${item.lastModifiedAt}`
+        : 'لم يتم تسجيل تعديل سابق على هذه الفترة بعد.';
+
+      togglePilotCalendar();
 
       const modal = document.getElementById('slotModal');
       modal.classList.remove('hidden');
@@ -708,6 +787,7 @@
 
     window.closeSlotModal = function() {
       activeEditingKey = null;
+      selectedPilotDates = [];
       const modal = document.getElementById('slotModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -729,27 +809,26 @@
 
       const prev = state.bookings[activeEditingKey] || {};
       const nowStr = new Date().toLocaleString('ar-EG');
+      const pilotDatesToSave = selectedStatus === 'pilot' ? [...selectedPilotDates] : [];
 
       state.bookings[activeEditingKey] = {
         status: selectedStatus,
         customerName: selectedStatus === 'available' ? '' : customerName,
         customerPhone: selectedStatus === 'available' ? '' : customerPhone,
         notes: selectedStatus === 'available' ? '' : notes,
+        pilotDates: pilotDatesToSave,
         lastModifiedBy: currentUser.name,
         lastModifiedAt: nowStr
       };
 
       const statusArabic =
-        selectedStatus === 'fixed'
-          ? 'تمرين ثابت (أحمر)'
-          : selectedStatus === 'pilot'
-          ? 'تمرين طيار (أصفر)'
-          : 'متاح / ملغى (أخضر)';
+        selectedStatus === 'fixed' ? 'تمرين ثابت (أحمر)' :
+        selectedStatus === 'pilot' ? 'تمرين طيار (أصفر)' : 'متاح / ملغى (أخضر)';
 
-      const extraInfo =
-        selectedStatus === 'available'
-          ? 'تم تفريغ الفترة'
-          : `الاسم: ${customerName || 'غير محدد'} | الهاتف: ${customerPhone || 'غير محدد'}`;
+      const datesText = pilotDatesToSave.length ? ` | التواريخ: ${pilotDatesToSave.join(', ')}` : '';
+      const extraInfo = selectedStatus === 'available'
+        ? 'تم تفريغ الفترة'
+        : `الاسم: ${customerName || 'غير محدد'} | الهاتف: ${customerPhone || 'غير محدد'}${datesText}`;
 
       const actionLabel = prev.status === 'available' && selectedStatus !== 'available'
         ? 'إضافة حجز'
@@ -767,28 +846,37 @@
     window.resetPilotWeek = function() {
       if (!currentUser) return;
       const confirmed = confirm(
-        'هل أنت متأكد من تصفير جميع حجوزات الطيار (الصفراء) وتحويلها إلى متاحة (خضراء) للأسبوع الجديد؟ ستبقى الحجوزات الثابتة (الحمراء) كما هي.'
+        'هل تريد تصفير حجوزات الطيار المنتهية (أو التي لا تملك تاريخاً مستقبلياً) وإرجاعها إلى متاحة؟'
       );
       if (!confirmed) return;
 
+      const todayIso = new Date().toISOString().slice(0, 10);
       let resetCount = 0;
       const nowStr = new Date().toLocaleString('ar-EG');
 
       Object.keys(state.bookings).forEach((key) => {
-        if (state.bookings[key].status === 'pilot') {
-          state.bookings[key] = {
-            status: 'available',
-            customerName: '',
-            customerPhone: '',
-            notes: '',
-            lastModifiedBy: currentUser.name,
-            lastModifiedAt: nowStr
-          };
-          resetCount++;
+        const item = state.bookings[key];
+        if (item.status === 'pilot') {
+          const dates = Array.isArray(item.pilotDates) ? item.pilotDates : [];
+          const futureDates = dates.filter((d) => d >= todayIso);
+          if (futureDates.length > 0) {
+            item.pilotDates = futureDates;
+          } else {
+            state.bookings[key] = {
+              status: 'available',
+              customerName: '',
+              customerPhone: '',
+              notes: '',
+              pilotDates: [],
+              lastModifiedBy: currentUser.name,
+              lastModifiedAt: nowStr
+            };
+            resetCount++;
+          }
         }
       });
 
-      addAuditLog('تصفير حجوزات الطيار', `تم تحويل ${resetCount} فترة طيار إلى متاحة للأسبوع الجديد`);
+      addAuditLog('تصفير الطيار المنتهي', `تم تفريغ ${resetCount} فترة طيار منتهية`);
       saveState();
       renderSchedule();
       renderAudit();
@@ -801,23 +889,19 @@
         return;
       }
 
-      container.innerHTML = state.auditLogs
-        .map(
-          (log) => `
-          <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-extrabold">${log.action}</span>
-                <span class="text-sm font-bold text-white">${log.adminName}</span>
-                <span class="text-xs text-slate-400">(${log.adminEmail})</span>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-200">${log.details}</p>
+      container.innerHTML = state.auditLogs.map((log) => `
+        <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-extrabold">${log.action}</span>
+              <span class="text-sm font-bold text-white">${log.adminName}</span>
+              <span class="text-xs text-slate-400">(${log.adminEmail})</span>
             </div>
-            <div class="text-xs text-slate-400 whitespace-nowrap">${log.timestamp}</div>
+            <p class="text-xs sm:text-sm text-slate-200">${log.details}</p>
           </div>
-        `
-        )
-        .join('');
+          <div class="text-xs text-slate-400 whitespace-nowrap">${log.timestamp}</div>
+        </div>
+      `).join('');
     }
 
     document.getElementById('addAdminForm').addEventListener('submit', (e) => {
@@ -833,15 +917,7 @@
         return;
       }
 
-      state.admins.push({
-        id: 'admin-' + Date.now(),
-        name,
-        email,
-        password,
-        role: 'admin',
-        active: true
-      });
-
+      state.admins.push({ id: 'admin-' + Date.now(), name, email, password, role: 'admin', active: true });
       addAuditLog('إضافة مشرف', `تمت إضافة المشرف "${name}" (${email})`);
       saveState();
       e.target.reset();
@@ -889,7 +965,6 @@
 
       const oldName = target.name;
       const oldEmail = target.email;
-
       target.name = newName;
       target.email = newEmail;
       target.password = newPass;
@@ -913,10 +988,7 @@
       if (!target || target.role === 'super_admin') return;
 
       target.active = !target.active;
-      addAuditLog(
-        target.active ? 'تفعيل مشرف' : 'تعطيل مشرف',
-        `تم ${target.active ? 'تفعيل' : 'تعطيل'} حساب المشرف "${target.name}"`
-      );
+      addAuditLog(target.active ? 'تفعيل مشرف' : 'تعطيل مشرف', `تم ${target.active ? 'تفعيل' : 'تعطيل'} حساب المشرف "${target.name}"`);
       saveState();
       renderAdmins();
       renderAudit();
@@ -928,7 +1000,6 @@
       if (!target || target.role === 'super_admin') return;
 
       if (!confirm(`هل تريد حذف المشرف "${target.name}" نهائياً؟`)) return;
-
       state.admins = state.admins.filter((a) => a.id !== adminId);
       addAuditLog('حذف مشرف', `تم حذف حساب المشرف "${target.name}" (${target.email})`);
       saveState();
@@ -942,60 +1013,37 @@
       document.getElementById('superAdminNotice').classList.toggle('hidden', isSuper);
 
       const listEl = document.getElementById('adminsList');
-      listEl.innerHTML = state.admins
-        .map((adm) => {
-          const isTargetSuper = adm.role === 'super_admin';
-          const canManage = isSuper && !isTargetSuper;
+      listEl.innerHTML = state.admins.map((adm) => {
+        const isTargetSuper = adm.role === 'super_admin';
+        const canManage = isSuper && !isTargetSuper;
 
-          return `
-            <div class="p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-sm text-white">${adm.name}</span>
-                  ${
-                    isTargetSuper
-                      ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">👑 سوبر أدمن (محمي)</span>'
-                      : '<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">مشرف</span>'
-                  }
-                  ${
-                    adm.active
-                      ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold">نشط</span>'
-                      : '<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-bold">معطّل</span>'
-                  }
-                </div>
-                <div class="text-xs text-slate-400 mt-0.5">${adm.email}</div>
-              </div>
-
+        return `
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
               <div class="flex items-center gap-2">
-                ${
-                  isSuper
-                    ? `
-                      <button onclick="openAdminModal('${adm.id}')"
-                        class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold cursor-pointer">
-                        تعديل
-                      </button>
-                      ${
-                        canManage
-                          ? `
-                            <button onclick="toggleAdminStatus('${adm.id}')"
-                              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
-                              ${adm.active ? 'تعطيل' : 'تفعيل'}
-                            </button>
-                            <button onclick="deleteAdmin('${adm.id}')"
-                              class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold cursor-pointer">
-                              حذف
-                            </button>
-                          `
-                          : ''
-                      }
-                    `
-                    : `<span class="text-xs text-slate-500">للسوبر أدمن فقط</span>`
-                }
+                <span class="font-extrabold text-sm text-white">${adm.name}</span>
+                ${isTargetSuper
+                  ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">👑 سوبر أدمن (محمي)</span>'
+                  : '<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">مشرف</span>'}
+                ${adm.active
+                  ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold">نشط</span>'
+                  : '<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-bold">معطّل</span>'}
               </div>
+              <div class="text-xs text-slate-400 mt-0.5">${adm.email}</div>
             </div>
-          `;
-        })
-        .join('');
+
+            <div class="flex items-center gap-2">
+              ${isSuper ? `
+                <button onclick="openAdminModal('${adm.id}')" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold cursor-pointer">تعديل</button>
+                ${canManage ? `
+                  <button onclick="toggleAdminStatus('${adm.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">${adm.active ? 'تعطيل' : 'تفعيل'}</button>
+                  <button onclick="deleteAdmin('${adm.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold cursor-pointer">حذف</button>
+                ` : ''}
+              ` : '<span class="text-xs text-slate-500">للسوبر أدمن فقط</span>'}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
   </script>
 </body>
