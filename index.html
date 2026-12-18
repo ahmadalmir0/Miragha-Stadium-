@@ -44,6 +44,14 @@
     .slot-pilot:hover {
       background: rgba(245, 158, 11, 0.29);
     }
+    .slot-pilot-ended {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(56, 189, 248, 0.16) 100%);
+      border: 1px dashed rgba(125, 211, 252, 0.85);
+      color: #bae6fd;
+    }
+    .slot-pilot-ended:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.26) 0%, rgba(56, 189, 248, 0.24) 100%);
+    }
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -155,6 +163,9 @@
             <span class="inline-flex items-center gap-2 text-amber-300">
               <span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> طيار
             </span>
+            <span class="inline-flex items-center gap-2 text-sky-300">
+              <span class="w-3.5 h-3.5 rounded border border-dashed border-sky-300 bg-sky-400/20 inline-block"></span> طيار منتهي اليوم (بانتظار القرار)
+            </span>
             <span class="inline-flex items-center gap-2 text-rose-300">
               <span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span> ثابت
             </span>
@@ -222,6 +233,23 @@
           <p id="modalSubtitle" class="text-xs text-slate-400"></p>
         </div>
         <button onclick="closeSlotModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- شريط قرار سريع لتمرين الطيار (تثبيت أو حذف) -->
+      <div id="pilotDecisionBar" class="hidden bg-sky-500/10 border border-sky-400/35 rounded-xl p-3 space-y-2">
+        <div id="pilotDecisionText" class="text-xs font-bold text-sky-200">
+          قرار تمرين الطيار: يمكنك تثبيته كحجز دائم أو حذفه وإرجاعه متاحاً.
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="quickConvertPilotToFixed()"
+            class="py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-extrabold cursor-pointer transition">
+            📌 تثبيت كحجز دائم
+          </button>
+          <button type="button" onclick="quickClearSlot()"
+            class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer transition">
+            🗑️ حذف / تفريغ
+          </button>
+        </div>
       </div>
 
       <form id="slotForm" class="space-y-4">
@@ -398,15 +426,23 @@
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
         weekday: 'short'
       });
       const parts = formatter.formatToParts(dateObj);
       const map = {};
       parts.forEach((p) => { map[p.type] = p.value; });
+      const hour = Number(map.hour) % 24;
+      const minute = Number(map.minute);
       return {
         year: Number(map.year),
         month: Number(map.month),
         day: Number(map.day),
+        hour,
+        minute,
+        minutesOfDay: hour * 60 + minute,
         iso: `${map.year}-${map.month}-${map.day}`,
         shortMmDd: `${map.month}-${map.day}`,
         weekday: WEEKDAY_MAP[map.weekday]
@@ -447,7 +483,9 @@
           id: 'p' + index,
           label: `${start} - ${end}`,
           start,
-          end
+          end,
+          startMins: currentMinutes,
+          endMins: currentMinutes + 75
         });
         currentMinutes += 75;
         index++;
@@ -456,6 +494,15 @@
     }
 
     const TIME_SLOTS = generateTimeSlots();
+
+    function isSlotEndedTodaySyria(dayIndex, slot) {
+      if (!slot) return false;
+      const nowParts = getSyriaParts(new Date());
+      const todayDayIdx = DAYS.indexOf(DAYS[(nowParts.weekday + 1) % 7]);
+      if (dayIndex !== todayDayIdx) return false;
+      const effectiveNowMins = nowParts.minutesOfDay < 240 ? nowParts.minutesOfDay + 24 * 60 : nowParts.minutesOfDay;
+      return effectiveNowMins >= slot.endMins;
+    }
 
     function getUpcomingSyriaWeekdayDates(dayIndex, count = 8, existingDates = []) {
       const targetJsWeekday = DAY_TO_JS_WEEKDAY[dayIndex];
@@ -510,6 +557,7 @@
       });
 
       return {
+        lastAutoCleanupDate: getSyriaParts(new Date()).iso,
         admins: [
           { id: 'super-1', name: 'السوبر أدمن', email: 'super@miragha.com', password: '123456', role: 'super_admin', active: true },
           { id: 'admin-2', name: 'المشرف الثاني', email: 'admin2@miragha.com', password: '123456', role: 'admin', active: true },
@@ -549,6 +597,7 @@
         };
       });
       return {
+        lastAutoCleanupDate: raw.lastAutoCleanupDate || base.lastAutoCleanupDate,
         admins: Array.isArray(raw.admins) && raw.admins.length ? raw.admins : base.admins,
         bookings: mergedBookings,
         auditLogs: Array.isArray(raw.auditLogs) && raw.auditLogs.length ? raw.auditLogs : base.auditLogs
@@ -572,6 +621,71 @@
     let activeEditingAdminId = null;
     let selectedPilotDates = [];
     let selectedExcusedDates = [];
+    let cleanupInFlight = false;
+
+    function applyEndOfDayCleanupIfNeeded(actorName = 'النظام التلقائي', actorEmail = 'auto@miragha.com') {
+      const todaySyriaIso = getSyriaParts(new Date()).iso;
+      if (state.lastAutoCleanupDate === todaySyriaIso) return false;
+
+      let resetPilotCount = 0;
+      let clearedExcuseCount = 0;
+      const nowStr = formatSyriaTimestamp(new Date());
+
+      Object.keys(state.bookings).forEach((key) => {
+        const item = state.bookings[key];
+        if (item.status === 'pilot') {
+          const dates = Array.isArray(item.pilotDates) ? item.pilotDates : [];
+          const keptDates = dates.filter((d) => d >= todaySyriaIso);
+          if (keptDates.length > 0) {
+            item.pilotDates = keptDates;
+          } else {
+            state.bookings[key] = {
+              status: 'available',
+              customerName: '',
+              customerPhone: '',
+              notes: '',
+              pilotDates: [],
+              excusedDates: [],
+              substituteName: '',
+              substitutePhone: '',
+              lastModifiedBy: actorName,
+              lastModifiedAt: nowStr
+            };
+            resetPilotCount++;
+          }
+        } else if (item.status === 'fixed' && Array.isArray(item.excusedDates) && item.excusedDates.length) {
+          const keptExcuses = item.excusedDates.filter((d) => d >= todaySyriaIso);
+          if (keptExcuses.length !== item.excusedDates.length) {
+            item.excusedDates = keptExcuses;
+            if (!keptExcuses.length) {
+              item.substituteName = '';
+              item.substitutePhone = '';
+            }
+            item.lastModifiedBy = actorName;
+            item.lastModifiedAt = nowStr;
+            clearedExcuseCount++;
+          }
+        }
+      });
+
+      state.lastAutoCleanupDate = todaySyriaIso;
+
+      if (resetPilotCount > 0 || clearedExcuseCount > 0) {
+        state.auditLogs.unshift({
+          id: 'log-auto-' + Date.now(),
+          adminName: actorName,
+          adminEmail: actorEmail,
+          action: 'تصفير نهاية اليوم',
+          details: `تم تفريغ ${resetPilotCount} تمرين طيار غير مثبت وإزالة ${clearedExcuseCount} اعتذار منتهي (${todaySyriaIso})`,
+          timestamp: nowStr
+        });
+        if (state.auditLogs.length > 250) {
+          state.auditLogs = state.auditLogs.slice(0, 250);
+        }
+      }
+
+      return true;
+    }
 
     function setSyncBadge(text, ok = true) {
       const loginBadge = document.getElementById('syncStatusLogin');
@@ -600,6 +714,13 @@
           state = createInitialState();
           set(dbRef, state).catch(() => {});
         }
+
+        if (!cleanupInFlight && applyEndOfDayCleanupIfNeeded()) {
+          cleanupInFlight = true;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          set(dbRef, state).finally(() => { cleanupInFlight = false; });
+        }
+
         setSyncBadge('متصل لحظياً بالسحابة', true);
         if (currentUser) {
           const updatedUser = state.admins.find((a) => a.id === currentUser.id);
@@ -721,19 +842,26 @@
     function renderSchedule() {
       let availCount = 0;
       let pilotCount = 0;
+      let endedPilotCount = 0;
       let fixedCount = 0;
       let excusedCount = 0;
 
-      Object.values(state.bookings).forEach((item) => {
+      Object.entries(state.bookings).forEach(([key, item]) => {
+        const [dStr, slotId] = key.split('_');
+        const slotObj = TIME_SLOTS.find((s) => s.id === slotId);
         if (item.status === 'fixed') {
           fixedCount++;
           if (Array.isArray(item.excusedDates) && item.excusedDates.length) excusedCount++;
-        } else if (item.status === 'pilot') pilotCount++;
-        else availCount++;
+        } else if (item.status === 'pilot') {
+          pilotCount++;
+          if (isSlotEndedTodaySyria(Number(dStr), slotObj)) endedPilotCount++;
+        } else availCount++;
       });
 
       document.getElementById('statsSummary').textContent =
-        `متاح: ${availCount} • طيار: ${pilotCount} • ثابت: ${fixedCount}` +
+        `متاح: ${availCount} • طيار: ${pilotCount}` +
+        (endedPilotCount ? ` (منتهي اليوم: ${endedPilotCount})` : '') +
+        ` • ثابت: ${fixedCount}` +
         (excusedCount ? ` (اعتذار مؤقت: ${excusedCount})` : '');
 
       const tabsEl = document.getElementById('dayTabs');
@@ -757,12 +885,15 @@
         const key = `${activeDayIndex}_${slot.id}`;
         const item = state.bookings[key] || { status: 'available', pilotDates: [], excusedDates: [] };
         const hasExcuse = item.status === 'fixed' && Array.isArray(item.excusedDates) && item.excusedDates.length > 0;
+        const isEndedPilot = item.status === 'pilot' && isSlotEndedTodaySyria(activeDayIndex, slot);
 
         const statusClass =
           hasExcuse
             ? 'slot-fixed-excused'
             : item.status === 'fixed'
             ? 'slot-fixed'
+            : isEndedPilot
+            ? 'slot-pilot-ended'
             : item.status === 'pilot'
             ? 'slot-pilot'
             : 'slot-available';
@@ -772,13 +903,18 @@
             ? '⚠️ ثابت (اعتذار مؤقت)'
             : item.status === 'fixed'
             ? '🔴 ثابت'
+            : isEndedPilot
+            ? '⏳ طيار منتهي اليوم'
             : item.status === 'pilot'
             ? '🟡 طيار'
             : '🟢 متاح';
 
         const datesBadge =
           item.status === 'pilot' && Array.isArray(item.pilotDates) && item.pilotDates.length
-            ? `<div class="text-[11px] font-bold text-amber-200 mt-1">📅 ${item.pilotDates.map((d) => d.slice(5)).join(' ، ')}</div>`
+            ? `<div class="text-[11px] font-bold ${isEndedPilot ? 'text-sky-200' : 'text-amber-200'} mt-1">
+                📅 ${item.pilotDates.map((d) => d.slice(5)).join(' ، ')}
+                ${isEndedPilot ? '<br><span class="text-[10px] opacity-90">اضغط للتثبيت كحجز دائم أو الحذف</span>' : ''}
+               </div>`
             : hasExcuse
             ? `<div class="text-[11px] font-bold text-amber-200 mt-1 bg-black/25 rounded-lg px-2 py-1">
                 متاح للطيار بتاريخ: ${item.excusedDates.map((d) => d.slice(5)).join(' ، ')}
@@ -887,14 +1023,88 @@
       }
     };
 
+    window.quickConvertPilotToFixed = function() {
+      if (!activeEditingKey || !currentUser) return;
+      const [dIdxStr, slotId] = activeEditingKey.split('_');
+      const dayName = DAYS[Number(dIdxStr)] || '';
+      const slotObj = TIME_SLOTS.find((s) => s.id === slotId);
+      const slotLabel = slotObj ? slotObj.label : slotId;
+
+      const customerName = document.getElementById('modalCustomerName').value.trim();
+      const customerPhone = document.getElementById('modalCustomerPhone').value.trim();
+      const notes = document.getElementById('modalNotes').value.trim();
+      const nowStr = formatSyriaTimestamp(new Date());
+
+      state.bookings[activeEditingKey] = {
+        status: 'fixed',
+        customerName,
+        customerPhone,
+        notes,
+        pilotDates: [],
+        excusedDates: [],
+        substituteName: '',
+        substitutePhone: '',
+        lastModifiedBy: currentUser.name,
+        lastModifiedAt: nowStr
+      };
+
+      addAuditLog('تثبيت طيار', `${dayName} (${slotLabel}) → تم تحويل تمرين الطيار إلى حجز ثابت (${customerName || 'غير محدد'})`);
+      saveState();
+      closeSlotModal();
+      renderSchedule();
+      renderAudit();
+    };
+
+    window.quickClearSlot = function() {
+      if (!activeEditingKey || !currentUser) return;
+      const [dIdxStr, slotId] = activeEditingKey.split('_');
+      const dayName = DAYS[Number(dIdxStr)] || '';
+      const slotObj = TIME_SLOTS.find((s) => s.id === slotId);
+      const slotLabel = slotObj ? slotObj.label : slotId;
+      const prev = state.bookings[activeEditingKey] || {};
+      const nowStr = formatSyriaTimestamp(new Date());
+
+      state.bookings[activeEditingKey] = {
+        status: 'available',
+        customerName: '',
+        customerPhone: '',
+        notes: '',
+        pilotDates: [],
+        excusedDates: [],
+        substituteName: '',
+        substitutePhone: '',
+        lastModifiedBy: currentUser.name,
+        lastModifiedAt: nowStr
+      };
+
+      addAuditLog('حذف حجز', `${dayName} (${slotLabel}) → تم تفريغ الفترة وإرجاعها متاحة (كان: ${prev.customerName || 'غير محدد'})`);
+      saveState();
+      closeSlotModal();
+      renderSchedule();
+      renderAudit();
+    };
+
     window.openSlotModal = function(key, dayName, slotLabel) {
       activeEditingKey = key;
+      const [dIdxStr, slotId] = key.split('_');
+      const slotObj = TIME_SLOTS.find((s) => s.id === slotId);
       const item = state.bookings[key] || { status: 'available', pilotDates: [], excusedDates: [] };
       selectedPilotDates = Array.isArray(item.pilotDates) ? [...item.pilotDates] : [];
       selectedExcusedDates = Array.isArray(item.excusedDates) ? [...item.excusedDates] : [];
 
       document.getElementById('modalTitle').textContent = `${dayName} — ${slotLabel}`;
       document.getElementById('modalSubtitle').textContent = 'تعديل حالة الفترة أو بيانات الحجز';
+
+      const decisionBar = document.getElementById('pilotDecisionBar');
+      const decisionText = document.getElementById('pilotDecisionText');
+      if (item.status === 'pilot') {
+        decisionBar.classList.remove('hidden');
+        decisionText.textContent = isSlotEndedTodaySyria(Number(dIdxStr), slotObj)
+          ? 'انتهى وقت تمرين الطيار اليوم — اختر تثبيته كحجز دائم أو حذفه (وإذا لم يُعدّل سينحذف تلقائياً بنهاية اليوم).'
+          : 'تمرين طيار نشط — يمكنك تثبيته كحجز دائم بنقرة واحدة أو حذفه.';
+      } else {
+        decisionBar.classList.add('hidden');
+      }
 
       const radios = document.querySelectorAll('input[name="slotStatus"]');
       radios.forEach((r) => {
@@ -980,6 +1190,8 @@
         ? 'إضافة حجز'
         : prev.status !== 'available' && selectedStatus === 'available'
         ? 'إلغاء حجز'
+        : prev.status === 'pilot' && selectedStatus === 'fixed'
+        ? 'تثبيت طيار'
         : 'تعديل حجز';
 
       addAuditLog(actionLabel, `${dayName} (${slotLabel}) → ${statusArabic} (${extraInfo})`);
@@ -1038,6 +1250,7 @@
         }
       });
 
+      state.lastAutoCleanupDate = todaySyriaIso;
       addAuditLog('تصفير المنتهي', `تم تفريغ ${resetPilotCount} فترة طيار، وإزالة ${clearedExcuseCount} اعتذار منتهي (توقيت سوريا)`);
       saveState();
       renderSchedule();
