@@ -28,6 +28,14 @@
     .slot-fixed:hover {
       background: rgba(239, 68, 68, 0.27);
     }
+    .slot-fixed-excused {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(245, 158, 11, 0.18) 100%);
+      border: 1px dashed rgba(251, 191, 36, 0.75);
+      color: #fde68a;
+    }
+    .slot-fixed-excused:hover {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.28) 0%, rgba(245, 158, 11, 0.28) 100%);
+    }
     .slot-pilot {
       background: rgba(245, 158, 11, 0.18);
       border: 1px solid rgba(245, 158, 11, 0.55);
@@ -112,7 +120,7 @@
           </div>
           <button onclick="resetPilotWeek()"
             class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold transition cursor-pointer">
-            🔄 تصفير الطيار المنتهي
+            🔄 تصفير الطيار والاعتذارات المنتهية
           </button>
           <button onclick="logout()"
             class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-bold transition cursor-pointer">
@@ -149,6 +157,9 @@
             </span>
             <span class="inline-flex items-center gap-2 text-rose-300">
               <span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span> ثابت
+            </span>
+            <span class="inline-flex items-center gap-2 text-amber-200">
+              <span class="w-3.5 h-3.5 rounded border border-dashed border-amber-300 bg-amber-500/20 inline-block"></span> ثابت (اعتذار مؤقت)
             </span>
           </div>
           <div id="statsSummary" class="text-xs text-slate-400 font-semibold"></div>
@@ -218,19 +229,19 @@
           <label class="block text-xs font-bold text-slate-300 mb-1.5">حالة الفترة</label>
           <div class="grid grid-cols-3 gap-2">
             <label class="cursor-pointer">
-              <input type="radio" name="slotStatus" value="available" class="sr-only peer" onchange="togglePilotCalendar()" />
+              <input type="radio" name="slotStatus" value="available" class="sr-only peer" onchange="toggleStatusBoxes()" />
               <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-emerald-300 peer-checked:bg-emerald-500/25 peer-checked:border-emerald-400">
                 🟢 متاح
               </div>
             </label>
             <label class="cursor-pointer">
-              <input type="radio" name="slotStatus" value="pilot" class="sr-only peer" onchange="togglePilotCalendar()" />
+              <input type="radio" name="slotStatus" value="pilot" class="sr-only peer" onchange="toggleStatusBoxes()" />
               <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-amber-300 peer-checked:bg-amber-500/25 peer-checked:border-amber-400">
                 🟡 طيار
               </div>
             </label>
             <label class="cursor-pointer">
-              <input type="radio" name="slotStatus" value="fixed" class="sr-only peer" onchange="togglePilotCalendar()" />
+              <input type="radio" name="slotStatus" value="fixed" class="sr-only peer" onchange="toggleStatusBoxes()" />
               <div class="text-center py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-rose-300 peer-checked:bg-rose-500/25 peer-checked:border-rose-400">
                 🔴 ثابت
               </div>
@@ -245,6 +256,23 @@
             <span class="text-[10px] text-amber-300/80">توقيت سوريا • اختيار متعدد</span>
           </div>
           <div id="pilotDatesList" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- روزنامة اعتذار الحجز الثابت لأسبوع واحد أو أكثر -->
+        <div id="fixedExcuseBox" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <label id="excuseCalendarLabel" class="text-xs font-extrabold text-rose-200">اعتذار مؤقت (متاح للطيار)</label>
+            <span class="text-[10px] text-amber-300/90">حدد أسبوع الاعتذار</span>
+          </div>
+          <div id="excuseDatesList" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto"></div>
+
+          <div id="substituteFieldsBox" class="hidden pt-2 border-t border-rose-500/25 space-y-2">
+            <div class="text-[11px] font-bold text-amber-200">بيانات الحاجز الطيار البديل (اختياري)</div>
+            <input id="modalSubName" type="text" placeholder="اسم الفريق/الشخص البديل"
+              class="w-full rounded-xl bg-slate-950 border border-amber-500/40 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+            <input id="modalSubPhone" type="text" placeholder="هاتف البديل: 09xxxxxxxx"
+              class="w-full rounded-xl bg-slate-950 border border-amber-500/40 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
         </div>
 
         <div>
@@ -472,6 +500,9 @@
             customerPhone: '',
             notes: '',
             pilotDates: [],
+            excusedDates: [],
+            substituteName: '',
+            substitutePhone: '',
             lastModifiedBy: null,
             lastModifiedAt: null
           };
@@ -509,6 +540,9 @@
           customerPhone: '',
           notes: '',
           pilotDates: [],
+          excusedDates: [],
+          substituteName: '',
+          substitutePhone: '',
           lastModifiedBy: null,
           lastModifiedAt: null,
           ...(raw.bookings[k] || {})
@@ -537,6 +571,7 @@
     let activeEditingKey = null;
     let activeEditingAdminId = null;
     let selectedPilotDates = [];
+    let selectedExcusedDates = [];
 
     function setSyncBadge(text, ok = true) {
       const loginBadge = document.getElementById('syncStatusLogin');
@@ -687,15 +722,19 @@
       let availCount = 0;
       let pilotCount = 0;
       let fixedCount = 0;
+      let excusedCount = 0;
 
       Object.values(state.bookings).forEach((item) => {
-        if (item.status === 'fixed') fixedCount++;
-        else if (item.status === 'pilot') pilotCount++;
+        if (item.status === 'fixed') {
+          fixedCount++;
+          if (Array.isArray(item.excusedDates) && item.excusedDates.length) excusedCount++;
+        } else if (item.status === 'pilot') pilotCount++;
         else availCount++;
       });
 
       document.getElementById('statsSummary').textContent =
-        `متاح: ${availCount} • طيار: ${pilotCount} • ثابت: ${fixedCount}`;
+        `متاح: ${availCount} • طيار: ${pilotCount} • ثابت: ${fixedCount}` +
+        (excusedCount ? ` (اعتذار مؤقت: ${excusedCount})` : '');
 
       const tabsEl = document.getElementById('dayTabs');
       tabsEl.innerHTML = DAYS.map((day, dIdx) => {
@@ -716,17 +755,22 @@
       const gridEl = document.getElementById('daySlotsGrid');
       gridEl.innerHTML = TIME_SLOTS.map((slot, idx) => {
         const key = `${activeDayIndex}_${slot.id}`;
-        const item = state.bookings[key] || { status: 'available', pilotDates: [] };
+        const item = state.bookings[key] || { status: 'available', pilotDates: [], excusedDates: [] };
+        const hasExcuse = item.status === 'fixed' && Array.isArray(item.excusedDates) && item.excusedDates.length > 0;
 
         const statusClass =
-          item.status === 'fixed'
+          hasExcuse
+            ? 'slot-fixed-excused'
+            : item.status === 'fixed'
             ? 'slot-fixed'
             : item.status === 'pilot'
             ? 'slot-pilot'
             : 'slot-available';
 
         const statusLabel =
-          item.status === 'fixed'
+          hasExcuse
+            ? '⚠️ ثابت (اعتذار مؤقت)'
+            : item.status === 'fixed'
             ? '🔴 ثابت'
             : item.status === 'pilot'
             ? '🟡 طيار'
@@ -734,7 +778,12 @@
 
         const datesBadge =
           item.status === 'pilot' && Array.isArray(item.pilotDates) && item.pilotDates.length
-            ? `<div class="text-[11px] font-bold text-amber-200 mt-1.5">📅 ${item.pilotDates.map((d) => d.slice(5)).join(' ، ')}</div>`
+            ? `<div class="text-[11px] font-bold text-amber-200 mt-1">📅 ${item.pilotDates.map((d) => d.slice(5)).join(' ، ')}</div>`
+            : hasExcuse
+            ? `<div class="text-[11px] font-bold text-amber-200 mt-1 bg-black/25 rounded-lg px-2 py-1">
+                متاح للطيار بتاريخ: ${item.excusedDates.map((d) => d.slice(5)).join(' ، ')}
+                ${item.substituteName ? `<br>البديل: ${item.substituteName}` : ''}
+               </div>`
             : '';
 
         return `
@@ -742,7 +791,7 @@
             class="w-full text-right rounded-2xl p-4 transition cursor-pointer ${statusClass} flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-sm font-extrabold text-white">⏰ ${slot.label}</span>
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-black/25">${statusLabel}</span>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-black/25">${statusLabel}</span>
             </div>
             <div class="text-xs font-bold text-white truncate">
               ${item.customerName ? item.customerName : '<span class="opacity-60 font-normal">فترة رقم ' + (idx + 1) + ' — بدون حجز</span>'}
@@ -778,6 +827,29 @@
       }).join('');
     }
 
+    function renderExcuseCalendar(dayIndex, existingDates = []) {
+      const listEl = document.getElementById('excuseDatesList');
+      const labelEl = document.getElementById('excuseCalendarLabel');
+      labelEl.textContent = `اعتذار ${DAYS[dayIndex]} (متاح للطيار)`;
+
+      const upcoming = getUpcomingSyriaWeekdayDates(dayIndex, 8, existingDates);
+      listEl.innerHTML = upcoming.map((d) => {
+        const checked = selectedExcusedDates.includes(d.iso);
+        return `
+          <button type="button" onclick="toggleExcuseDate('${d.iso}')"
+            class="px-2.5 py-2 rounded-lg text-xs font-bold text-right border cursor-pointer transition ${
+              checked
+                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-amber-400/50'
+            }">
+            ${checked ? '✓ اعتذر ' : ''}${d.label} (${d.shortMmDd})
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('substituteFieldsBox').classList.toggle('hidden', selectedExcusedDates.length === 0);
+    }
+
     window.togglePilotDate = function(iso) {
       if (selectedPilotDates.includes(iso)) {
         selectedPilotDates = selectedPilotDates.filter((d) => d !== iso);
@@ -789,21 +861,37 @@
       renderPilotCalendar(dIdx, selectedPilotDates);
     };
 
-    window.togglePilotCalendar = function() {
+    window.toggleExcuseDate = function(iso) {
+      if (selectedExcusedDates.includes(iso)) {
+        selectedExcusedDates = selectedExcusedDates.filter((d) => d !== iso);
+      } else {
+        selectedExcusedDates.push(iso);
+        selectedExcusedDates.sort();
+      }
+      const dIdx = Number(activeEditingKey.split('_')[0]);
+      renderExcuseCalendar(dIdx, selectedExcusedDates);
+    };
+
+    window.toggleStatusBoxes = function() {
       const status = document.querySelector('input[name="slotStatus"]:checked')?.value;
-      const box = document.getElementById('pilotCalendarBox');
-      const show = status === 'pilot';
-      box.classList.toggle('hidden', !show);
-      if (show && activeEditingKey) {
+      const pilotBox = document.getElementById('pilotCalendarBox');
+      const excuseBox = document.getElementById('fixedExcuseBox');
+
+      pilotBox.classList.toggle('hidden', status !== 'pilot');
+      excuseBox.classList.toggle('hidden', status !== 'fixed');
+
+      if (activeEditingKey) {
         const dIdx = Number(activeEditingKey.split('_')[0]);
-        renderPilotCalendar(dIdx, selectedPilotDates);
+        if (status === 'pilot') renderPilotCalendar(dIdx, selectedPilotDates);
+        if (status === 'fixed') renderExcuseCalendar(dIdx, selectedExcusedDates);
       }
     };
 
     window.openSlotModal = function(key, dayName, slotLabel) {
       activeEditingKey = key;
-      const item = state.bookings[key] || { status: 'available', pilotDates: [] };
+      const item = state.bookings[key] || { status: 'available', pilotDates: [], excusedDates: [] };
       selectedPilotDates = Array.isArray(item.pilotDates) ? [...item.pilotDates] : [];
+      selectedExcusedDates = Array.isArray(item.excusedDates) ? [...item.excusedDates] : [];
 
       document.getElementById('modalTitle').textContent = `${dayName} — ${slotLabel}`;
       document.getElementById('modalSubtitle').textContent = 'تعديل حالة الفترة أو بيانات الحجز';
@@ -816,13 +904,15 @@
       document.getElementById('modalCustomerName').value = item.customerName || '';
       document.getElementById('modalCustomerPhone').value = item.customerPhone || '';
       document.getElementById('modalNotes').value = item.notes || '';
+      document.getElementById('modalSubName').value = item.substituteName || '';
+      document.getElementById('modalSubPhone').value = item.substitutePhone || '';
 
       const auditBox = document.getElementById('modalLastAudit');
       auditBox.textContent = item.lastModifiedBy && item.lastModifiedAt
         ? `آخر تعديل بواسطة: ${item.lastModifiedBy} بتاريخ ${item.lastModifiedAt}`
         : 'لم يتم تسجيل تعديل سابق على هذه الفترة بعد.';
 
-      togglePilotCalendar();
+      toggleStatusBoxes();
 
       const modal = document.getElementById('slotModal');
       modal.classList.remove('hidden');
@@ -832,6 +922,7 @@
     window.closeSlotModal = function() {
       activeEditingKey = null;
       selectedPilotDates = [];
+      selectedExcusedDates = [];
       const modal = document.getElementById('slotModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -845,6 +936,8 @@
       const customerName = document.getElementById('modalCustomerName').value.trim();
       const customerPhone = document.getElementById('modalCustomerPhone').value.trim();
       const notes = document.getElementById('modalNotes').value.trim();
+      const subName = document.getElementById('modalSubName').value.trim();
+      const subPhone = document.getElementById('modalSubPhone').value.trim();
 
       const [dIdxStr, slotId] = activeEditingKey.split('_');
       const dayName = DAYS[Number(dIdxStr)] || '';
@@ -854,6 +947,7 @@
       const prev = state.bookings[activeEditingKey] || {};
       const nowStr = formatSyriaTimestamp(new Date());
       const pilotDatesToSave = selectedStatus === 'pilot' ? [...selectedPilotDates] : [];
+      const excusedDatesToSave = selectedStatus === 'fixed' ? [...selectedExcusedDates] : [];
 
       state.bookings[activeEditingKey] = {
         status: selectedStatus,
@@ -861,6 +955,9 @@
         customerPhone: selectedStatus === 'available' ? '' : customerPhone,
         notes: selectedStatus === 'available' ? '' : notes,
         pilotDates: pilotDatesToSave,
+        excusedDates: excusedDatesToSave,
+        substituteName: selectedStatus === 'fixed' && excusedDatesToSave.length ? subName : '',
+        substitutePhone: selectedStatus === 'fixed' && excusedDatesToSave.length ? subPhone : '',
         lastModifiedBy: currentUser.name,
         lastModifiedAt: nowStr
       };
@@ -869,7 +966,12 @@
         selectedStatus === 'fixed' ? 'تمرين ثابت (أحمر)' :
         selectedStatus === 'pilot' ? 'تمرين طيار (أصفر)' : 'متاح / ملغى (أخضر)';
 
-      const datesText = pilotDatesToSave.length ? ` | التواريخ: ${pilotDatesToSave.join(', ')}` : '';
+      const datesText = pilotDatesToSave.length
+        ? ` | تواريخ الطيار: ${pilotDatesToSave.join(', ')}`
+        : excusedDatesToSave.length
+        ? ` | اعتذار مؤقت: ${excusedDatesToSave.join(', ')}${subName ? ' (البديل: ' + subName + ')' : ''}`
+        : '';
+
       const extraInfo = selectedStatus === 'available'
         ? 'تم تفريغ الفترة'
         : `الاسم: ${customerName || 'غير محدد'} | الهاتف: ${customerPhone || 'غير محدد'}${datesText}`;
@@ -890,12 +992,13 @@
     window.resetPilotWeek = function() {
       if (!currentUser) return;
       const confirmed = confirm(
-        'هل تريد تصفير حجوزات الطيار المنتهية (بتوقيت سوريا) وإرجاعها إلى متاحة؟'
+        'هل تريد تصفير حجوزات الطيار وتواريخ الاعتذار المنتهية (بتوقيت سوريا)؟ الحجوزات الثابتة ستبقى محفوظة.'
       );
       if (!confirmed) return;
 
       const todaySyriaIso = getSyriaParts(new Date()).iso;
-      let resetCount = 0;
+      let resetPilotCount = 0;
+      let clearedExcuseCount = 0;
       const nowStr = formatSyriaTimestamp(new Date());
 
       Object.keys(state.bookings).forEach((key) => {
@@ -912,15 +1015,30 @@
               customerPhone: '',
               notes: '',
               pilotDates: [],
+              excusedDates: [],
+              substituteName: '',
+              substitutePhone: '',
               lastModifiedBy: currentUser.name,
               lastModifiedAt: nowStr
             };
-            resetCount++;
+            resetPilotCount++;
+          }
+        } else if (item.status === 'fixed' && Array.isArray(item.excusedDates) && item.excusedDates.length) {
+          const futureExcuses = item.excusedDates.filter((d) => d >= todaySyriaIso);
+          if (futureExcuses.length !== item.excusedDates.length) {
+            item.excusedDates = futureExcuses;
+            if (!futureExcuses.length) {
+              item.substituteName = '';
+              item.substitutePhone = '';
+            }
+            item.lastModifiedBy = currentUser.name;
+            item.lastModifiedAt = nowStr;
+            clearedExcuseCount++;
           }
         }
       });
 
-      addAuditLog('تصفير الطيار المنتهي', `تم تفريغ ${resetCount} فترة طيار منتهية (توقيت سوريا)`);
+      addAuditLog('تصفير المنتهي', `تم تفريغ ${resetPilotCount} فترة طيار، وإزالة ${clearedExcuseCount} اعتذار منتهي (توقيت سوريا)`);
       saveState();
       renderSchedule();
       renderAudit();
