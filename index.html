@@ -101,7 +101,7 @@
                 متصل لحظياً
               </span>
             </div>
-            <p class="text-xs text-slate-400">فترة التمرين: ساعة وربع (75 دقيقة) • من 08:00 ص إلى 01:30 ص</p>
+            <p class="text-xs text-slate-400">فترة التمرين: ساعة وربع (75 دقيقة) • من 08:00 ص إلى 01:30 ص • توقيت سوريا</p>
           </div>
         </div>
 
@@ -238,11 +238,11 @@
           </div>
         </div>
 
-        <!-- روزنامة مفلترة لأيام الطيار فقط -->
+        <!-- روزنامة مفلترة لأيام الطيار فقط (توقيت سوريا) -->
         <div id="pilotCalendarBox" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <label id="pilotCalendarLabel" class="text-xs font-extrabold text-amber-200">أيام الطيار المتاحة</label>
-            <span class="text-[10px] text-amber-300/80">يمكن اختيار أكثر من تاريخ</span>
+            <span class="text-[10px] text-amber-300/80">توقيت سوريا • اختيار متعدد</span>
           </div>
           <div id="pilotDatesList" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto"></div>
         </div>
@@ -344,9 +344,57 @@
     const dbRef = ref(db, "mir_agha_stadium_state");
 
     const STORAGE_KEY = 'mir_agha_stadium_admin_v1';
+    const SYRIA_TZ = 'Asia/Damascus';
     const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
-    // JS getDay(): 0=الأحد, 1=الاثنين, ..., 6=السبت
+    const WEEKDAY_MAP = {
+      Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6
+    };
     const DAY_TO_JS_WEEKDAY = [6, 0, 1, 2, 3, 4, 5];
+
+    function formatSyriaTimestamp(dateObj = new Date()) {
+      return new Intl.DateTimeFormat('ar-EG', {
+        timeZone: SYRIA_TZ,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      }).format(dateObj);
+    }
+
+    function getSyriaParts(dateObj) {
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: SYRIA_TZ,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        weekday: 'short'
+      });
+      const parts = formatter.formatToParts(dateObj);
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      return {
+        year: Number(map.year),
+        month: Number(map.month),
+        day: Number(map.day),
+        iso: `${map.year}-${map.month}-${map.day}`,
+        shortMmDd: `${map.month}-${map.day}`,
+        weekday: WEEKDAY_MAP[map.weekday]
+      };
+    }
+
+    function formatSyriaDateLabel(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12, 0, 0));
+      return dt.toLocaleDateString('ar-EG', {
+        timeZone: SYRIA_TZ,
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short'
+      });
+    }
 
     function formatMinutes12h(totalMins) {
       const normalized = totalMins % (24 * 60);
@@ -381,33 +429,31 @@
 
     const TIME_SLOTS = generateTimeSlots();
 
-    function getUpcomingWeekdayDates(dayIndex, count = 8, existingDates = []) {
+    function getUpcomingSyriaWeekdayDates(dayIndex, count = 8, existingDates = []) {
       const targetJsWeekday = DAY_TO_JS_WEEKDAY[dayIndex];
       const dates = [];
-      const cursor = new Date();
-      cursor.setHours(0, 0, 0, 0);
+      const nowParts = getSyriaParts(new Date());
+      let cursorUtc = new Date(Date.UTC(nowParts.year, nowParts.month - 1, nowParts.day, 12, 0, 0));
 
       while (dates.length < count) {
-        if (cursor.getDay() === targetJsWeekday) {
-          const iso = cursor.toISOString().slice(0, 10);
-          const label = cursor.toLocaleDateString('ar-EG', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short'
+        const p = getSyriaParts(cursorUtc);
+        if (p.weekday === targetJsWeekday) {
+          dates.push({
+            iso: p.iso,
+            shortMmDd: p.shortMmDd,
+            label: formatSyriaDateLabel(p.iso)
           });
-          dates.push({ iso, label });
         }
-        cursor.setDate(cursor.getDate() + 1);
+        cursorUtc.setUTCDate(cursorUtc.getUTCDate() + 1);
       }
 
-      // دمج أي تواريخ قديمة محفوظة حتى لا تختفي عند التعديل
       existingDates.forEach((iso) => {
         if (!dates.some((d) => d.iso === iso)) {
-          const [y, m, d] = iso.split('-').map(Number);
-          const dt = new Date(y, (m || 1) - 1, d || 1);
+          const [, m, d] = iso.split('-');
           dates.unshift({
             iso,
-            label: dt.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' })
+            shortMmDd: `${m || ''}-${d || ''}`,
+            label: formatSyriaDateLabel(iso)
           });
         }
       });
@@ -445,8 +491,8 @@
             adminName: 'النظام',
             adminEmail: 'system@miragha.com',
             action: 'تهيئة النظام',
-            details: 'تم إنشاء جدول ملعب مير أغا (7 أيام × 14 فترة بنظام 12 ساعة)',
-            timestamp: new Date().toLocaleString('ar-EG')
+            details: 'تم إنشاء جدول ملعب مير أغا (7 أيام × 14 فترة بنظام 12 ساعة - توقيت سوريا)',
+            timestamp: formatSyriaTimestamp(new Date())
           }
         ]
       };
@@ -552,7 +598,7 @@
         adminEmail: currentUser.email,
         action,
         details,
-        timestamp: new Date().toLocaleString('ar-EG')
+        timestamp: formatSyriaTimestamp(new Date())
       });
       if (state.auditLogs.length > 250) {
         state.auditLogs = state.auditLogs.slice(0, 250);
@@ -651,7 +697,6 @@
       document.getElementById('statsSummary').textContent =
         `متاح: ${availCount} • طيار: ${pilotCount} • ثابت: ${fixedCount}`;
 
-      // أزرار الأيام
       const tabsEl = document.getElementById('dayTabs');
       tabsEl.innerHTML = DAYS.map((day, dIdx) => {
         const active = dIdx === activeDayIndex;
@@ -667,7 +712,6 @@
         `;
       }).join('');
 
-      // بطاقات اليوم المختار فقط (كل بطاقة فيها وقتها واضح)
       const dayName = DAYS[activeDayIndex];
       const gridEl = document.getElementById('daySlotsGrid');
       gridEl.innerHTML = TIME_SLOTS.map((slot, idx) => {
@@ -690,7 +734,7 @@
 
         const datesBadge =
           item.status === 'pilot' && Array.isArray(item.pilotDates) && item.pilotDates.length
-            ? `<div class="text-[11px] font-bold text-amber-200 mt-1.5">📅 ${item.pilotDates.join(' ، ')}</div>`
+            ? `<div class="text-[11px] font-bold text-amber-200 mt-1.5">📅 ${item.pilotDates.map((d) => d.slice(5)).join(' ، ')}</div>`
             : '';
 
         return `
@@ -718,7 +762,7 @@
       const labelEl = document.getElementById('pilotCalendarLabel');
       labelEl.textContent = `أيام ${DAYS[dayIndex]} المتاحة للطيار`;
 
-      const upcoming = getUpcomingWeekdayDates(dayIndex, 8, existingDates);
+      const upcoming = getUpcomingSyriaWeekdayDates(dayIndex, 8, existingDates);
       listEl.innerHTML = upcoming.map((d) => {
         const checked = selectedPilotDates.includes(d.iso);
         return `
@@ -728,7 +772,7 @@
                 ? 'bg-amber-400 text-slate-950 border-amber-300'
                 : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-amber-400/50'
             }">
-            ${checked ? '✓ ' : ''}${d.label} (${d.iso.slice(5)})
+            ${checked ? '✓ ' : ''}${d.label} (${d.shortMmDd})
           </button>
         `;
       }).join('');
@@ -808,7 +852,7 @@
       const slotLabel = slotObj ? slotObj.label : slotId;
 
       const prev = state.bookings[activeEditingKey] || {};
-      const nowStr = new Date().toLocaleString('ar-EG');
+      const nowStr = formatSyriaTimestamp(new Date());
       const pilotDatesToSave = selectedStatus === 'pilot' ? [...selectedPilotDates] : [];
 
       state.bookings[activeEditingKey] = {
@@ -846,19 +890,19 @@
     window.resetPilotWeek = function() {
       if (!currentUser) return;
       const confirmed = confirm(
-        'هل تريد تصفير حجوزات الطيار المنتهية (أو التي لا تملك تاريخاً مستقبلياً) وإرجاعها إلى متاحة؟'
+        'هل تريد تصفير حجوزات الطيار المنتهية (بتوقيت سوريا) وإرجاعها إلى متاحة؟'
       );
       if (!confirmed) return;
 
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todaySyriaIso = getSyriaParts(new Date()).iso;
       let resetCount = 0;
-      const nowStr = new Date().toLocaleString('ar-EG');
+      const nowStr = formatSyriaTimestamp(new Date());
 
       Object.keys(state.bookings).forEach((key) => {
         const item = state.bookings[key];
         if (item.status === 'pilot') {
           const dates = Array.isArray(item.pilotDates) ? item.pilotDates : [];
-          const futureDates = dates.filter((d) => d >= todayIso);
+          const futureDates = dates.filter((d) => d >= todaySyriaIso);
           if (futureDates.length > 0) {
             item.pilotDates = futureDates;
           } else {
@@ -876,7 +920,7 @@
         }
       });
 
-      addAuditLog('تصفير الطيار المنتهي', `تم تفريغ ${resetCount} فترة طيار منتهية`);
+      addAuditLog('تصفير الطيار المنتهي', `تم تفريغ ${resetCount} فترة طيار منتهية (توقيت سوريا)`);
       saveState();
       renderSchedule();
       renderAudit();
