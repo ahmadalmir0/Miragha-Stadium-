@@ -101,7 +101,7 @@
                 متصل لحظياً
               </span>
             </div>
-            <p class="text-xs text-slate-400">فترة التمرين: ساعة وربع (75 دقيقة) • من 08:00 صباحاً إلى 01:30 ليلاً</p>
+            <p class="text-xs text-slate-400">فترة التمرين: ساعة وربع (75 دقيقة) • من 08:00 ص إلى 01:30 ص</p>
           </div>
         </div>
 
@@ -342,6 +342,16 @@
     const STORAGE_KEY = 'mir_agha_stadium_admin_v1';
     const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 
+    function formatMinutes12h(totalMins) {
+      const normalized = totalMins % (24 * 60);
+      const hrs24 = Math.floor(normalized / 60);
+      const mins = String(normalized % 60).padStart(2, '0');
+      const period = hrs24 >= 12 ? 'م' : 'ص';
+      const hrs12 = hrs24 % 12 === 0 ? 12 : hrs24 % 12;
+      const hrsStr = String(hrs12).padStart(2, '0');
+      return `${hrsStr}:${mins} ${period}`;
+    }
+
     function generateTimeSlots() {
       const slots = [];
       let currentMinutes = 8 * 60;
@@ -349,8 +359,8 @@
       let index = 1;
 
       while (currentMinutes + 75 <= endMinutes) {
-        const start = formatMinutes(currentMinutes);
-        const end = formatMinutes(currentMinutes + 75);
+        const start = formatMinutes12h(currentMinutes);
+        const end = formatMinutes12h(currentMinutes + 75);
         slots.push({
           id: 'p' + index,
           label: `${start} - ${end}`,
@@ -361,13 +371,6 @@
         index++;
       }
       return slots;
-    }
-
-    function formatMinutes(totalMins) {
-      const normalized = totalMins % (24 * 60);
-      const hrs = String(Math.floor(normalized / 60)).padStart(2, '0');
-      const mins = String(normalized % 60).padStart(2, '0');
-      return `${hrs}:${mins}`;
     }
 
     const TIME_SLOTS = generateTimeSlots();
@@ -610,7 +613,7 @@
     function renderSchedule() {
       const headRow = document.getElementById('scheduleHead');
       headRow.innerHTML = `
-        <th class="p-3 text-right font-extrabold border-l border-slate-800 w-36">الفترة الزمنية</th>
+        <th class="p-3 text-right font-extrabold border-l border-slate-800 w-44">الفترة الزمنية</th>
         ${DAYS.map((d) => `<th class="p-3 text-center font-extrabold border-l border-slate-800/70">${d}</th>`).join('')}
       `;
 
