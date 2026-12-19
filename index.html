@@ -10,12 +10,20 @@
     body {
       font-family: 'Cairo', sans-serif;
       background-color: #0b1120;
-      background-image: linear-gradient(rgba(11, 17, 32, 0.78), rgba(11, 17, 32, 0.88)), url('bj.jpg.jpeg');
+      color: #f8fafc;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: linear-gradient(rgba(11, 17, 32, 0.55), rgba(11, 17, 32, 0.72)), url('bg.jpg.jpeg');
       background-size: cover;
       background-position: center;
-      background-attachment: fixed;
       background-repeat: no-repeat;
-      color: #f8fafc;
+      pointer-events: none;
     }
     .slot-available {
       background: rgba(16, 185, 129, 0.14);
