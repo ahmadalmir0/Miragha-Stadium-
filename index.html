@@ -10,12 +10,18 @@
     body {
       font-family: 'Cairo', sans-serif;
       background-color: #0b1120;
+      background-image: linear-gradient(rgba(11, 17, 32, 0.78), rgba(11, 17, 32, 0.88)), url('bj.jpg.jpeg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
       color: #f8fafc;
     }
     .slot-available {
       background: rgba(16, 185, 129, 0.14);
       border: 1px solid rgba(16, 185, 129, 0.45);
       color: #6ee7b7;
+      backdrop-filter: blur(4px);
     }
     .slot-available:hover {
       background: rgba(16, 185, 129, 0.25);
@@ -24,6 +30,7 @@
       background: rgba(239, 68, 68, 0.16);
       border: 1px solid rgba(239, 68, 68, 0.5);
       color: #fca5a5;
+      backdrop-filter: blur(4px);
     }
     .slot-fixed:hover {
       background: rgba(239, 68, 68, 0.27);
@@ -32,6 +39,7 @@
       background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(245, 158, 11, 0.18) 100%);
       border: 1px dashed rgba(251, 191, 36, 0.75);
       color: #fde68a;
+      backdrop-filter: blur(4px);
     }
     .slot-fixed-excused:hover {
       background: linear-gradient(135deg, rgba(239, 68, 68, 0.28) 0%, rgba(245, 158, 11, 0.28) 100%);
@@ -40,6 +48,7 @@
       background: rgba(245, 158, 11, 0.18);
       border: 1px solid rgba(245, 158, 11, 0.55);
       color: #fcd34d;
+      backdrop-filter: blur(4px);
     }
     .slot-pilot:hover {
       background: rgba(245, 158, 11, 0.29);
@@ -48,6 +57,7 @@
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(56, 189, 248, 0.16) 100%);
       border: 1px dashed rgba(125, 211, 252, 0.85);
       color: #bae6fd;
+      backdrop-filter: blur(4px);
     }
     .slot-pilot-ended:hover {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.26) 0%, rgba(56, 189, 248, 0.24) 100%);
@@ -68,8 +78,8 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- شاشة تسجيل الدخول للإدارة فقط -->
-  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-    <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]">
+    <div class="w-full max-w-md bg-slate-900/90 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
       <div class="text-center mb-6">
         <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl overflow-hidden border border-amber-400/40 shadow-lg mb-3">
           <img src="Logo.png.jpeg" alt="Miragha Logo" class="w-full h-full object-cover" />
@@ -103,7 +113,7 @@
 
   <!-- التطبيق الرئيسي بعد تسجيل الدخول -->
   <div id="appShell" class="hidden flex-1 flex flex-col">
-    <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800">
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-xl overflow-hidden border border-sky-400/40 shadow shrink-0">
@@ -143,11 +153,11 @@
           📅 جدول الحجوزات اليومي
         </button>
         <button id="tabAudit" onclick="switchTab('audit')"
-          class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900/90 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
           📝 سجل التعديلات
         </button>
         <button id="tabAdmins" onclick="switchTab('admins')"
-          class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
+          class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900/90 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap">
           👑 إدارة المشرفين
         </button>
       </div>
@@ -155,7 +165,7 @@
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
       <section id="viewSchedule" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl p-4">
           <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold">
             <span class="inline-flex items-center gap-2 text-emerald-300">
               <span class="w-3.5 h-3.5 rounded bg-emerald-400 inline-block"></span> متاح
@@ -198,7 +208,7 @@
           صلاحية إدارة الأدمنز وإضافة أو تعديل أو حذف الحسابات متاحة للسوبر أدمن فقط. كما أن حساب السوبر أدمن محمي من التعطيل أو الحذف بواسطة أي مشرف آخر.
         </div>
 
-        <div id="addAdminCard" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+        <div id="addAdminCard" class="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl p-5">
           <h2 class="text-base font-extrabold text-white mb-4">إضافة مشرف جديد</h2>
           <form id="addAdminForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input id="newAdminName" type="text" required placeholder="اسم المشرف"
@@ -214,7 +224,7 @@
           </form>
         </div>
 
-        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-800 font-extrabold text-white text-sm">
             قائمة المشرفين في النظام
           </div>
@@ -821,7 +831,7 @@
         const btn = document.getElementById(buttons[k]);
         btn.className = k === tabName
           ? 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950 cursor-pointer whitespace-nowrap'
-          : 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap';
+          : 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-900/90 text-slate-300 hover:bg-slate-800 cursor-pointer whitespace-nowrap';
       });
 
       if (tabName === 'audit') renderAudit();
@@ -869,10 +879,10 @@
         const active = dIdx === activeDayIndex;
         return `
           <button type="button" onclick="selectDay(${dIdx})"
-            class="px-4 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap cursor-pointer transition border ${
+            class="px-4 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap cursor-pointer transition border backdrop-blur-sm ${
               active
                 ? 'bg-emerald-500 text-slate-950 border-emerald-400'
-                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:bg-slate-800'
             }">
             ${day}
           </button>
@@ -1260,12 +1270,12 @@
     function renderAudit() {
       const container = document.getElementById('auditList');
       if (!state.auditLogs.length) {
-        container.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">لا توجد تعديلات مسجلة بعد.</div>`;
+        container.innerHTML = `<div class="bg-slate-900/75 backdrop-blur-sm border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">لا توجد تعديلات مسجلة بعد.</div>`;
         return;
       }
 
       container.innerHTML = state.auditLogs.map((log) => `
-        <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-extrabold">${log.action}</span>
